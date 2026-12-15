@@ -192,7 +192,9 @@ export default function Sidebar({
 
       {/* Bottom Status Card (fixed height so collapsing never shifts vertically) */}
       <div
-        className={`relative flex h-14 items-center overflow-hidden rounded-[14px] border px-3.5 transition-colors duration-200 ${
+        className={`relative flex h-14 items-center overflow-hidden rounded-[14px] border transition-colors duration-200 ${
+          collapsed ? 'justify-center px-0' : 'px-3.5'
+        } ${
           healthChecking
             ? 'border-amber-500/25 bg-amber-500/10'
             : isReady
@@ -207,7 +209,7 @@ export default function Sidebar({
               : 'Backend / Supabase Offline'
         }
       >
-        <div className="flex items-center gap-2.5 overflow-hidden">
+        <div className="flex items-center overflow-hidden">
           <span
             className={`h-2.5 w-2.5 shrink-0 rounded-full ${
               healthChecking
@@ -218,8 +220,8 @@ export default function Sidebar({
             }`}
           />
           <div
-            className={`min-w-0 whitespace-nowrap transition-all duration-200 ${
-              collapsed ? 'max-w-0 opacity-0' : 'max-w-[160px] opacity-100 delay-75'
+            className={`min-w-0 overflow-hidden whitespace-nowrap transition-all duration-200 ${
+              collapsed ? 'ml-0 max-w-0 opacity-0' : 'ml-2.5 max-w-[160px] opacity-100 delay-75'
             }`}
           >
             <p className="text-[10.5px] font-medium leading-none text-white/65">
