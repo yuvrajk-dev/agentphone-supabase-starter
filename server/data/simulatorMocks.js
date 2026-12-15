@@ -1,8 +1,7 @@
 import crypto from 'crypto';
 
 /**
- * Five distinct B2B mock scenarios so repeated simulator runs produce varied,
- * realistic AgentPhone webhook payloads instead of identical data.
+ * Five distinct B2B scenarios for call_ended and inbound message simulations.
  */
 export const SIMULATOR_SCENARIOS = [
   {
@@ -84,61 +83,213 @@ export const SIMULATOR_SCENARIOS = [
 let scenarioCursor = 0;
 
 /**
- * Picks the next scenario in rotation and builds an AgentPhone-shaped webhook payload.
+ * Builds an AgentPhone-accurate mock webhook payload for any of the 9 event types.
  */
-export function buildSimulatedPayload({ mode = 'call', toNumber, objective, agentId, numberId } = {}) {
+export function buildSimulatedPayload({
+  eventType,
+  mode = 'call',
+  toNumber,
+  objective,
+  agentId,
+  numberId,
+} = {}) {
   const scenario = SIMULATOR_SCENARIOS[scenarioCursor];
   scenarioCursor = (scenarioCursor + 1) % SIMULATOR_SCENARIOS.length;
 
+  const resolvedEvent = eventType || (mode === 'sms' ? 'agent.message' : 'agent.call_ended');
   const idSuffix = crypto.randomBytes(4).toString('hex');
   const cleanNumber = toNumber && toNumber !== '+14155550199' ? toNumber : scenario.defaultNumber;
   const cleanObjective =
     objective && objective !== 'Confirm tomorrow 4 PM product walkthrough'
       ? objective
       : scenario.objective;
+  const agt = agentId || 'agt_demo_starter';
+  const num = numberId || 'num_demo_starter';
+  const now = new Date().toISOString();
 
-  if (mode === 'sms') {
-    return {
-      scenarioId: scenario.id,
-      payload: {
-        event: 'agent.message',
-        channel: 'sms',
-        timestamp: new Date().toISOString(),
-        agentId: agentId || 'agt_demo_starter',
-        data: {
-          conversationId: `conv_sim_${idSuffix}`,
-          from: cleanNumber,
-          to: '+19493925136',
-          message: scenario.smsBody,
-          direction: 'inbound',
-          receivedAt: new Date().toISOString(),
+  switch (resolvedEvent) {
+    case 'agent.call_started':
+      return {
+        scenarioId: scenario.id,
+        payload: {
+          event: 'agent.call_started',
+          channel: 'voice',
+          timestamp: now,
+          agentId: agt,
+          data: {
+            callId: `call_sim_${idSuffix}`,
+            numberId: num,
+            agentId: agt,
+            direction: 'outbound',
+            from: '+19493925136',
+            to: cleanNumber,
+            startedAt: now,
+          },
         },
-      },
-    };
-  }
+      };
 
-  return {
-    scenarioId: scenario.id,
-    payload: {
-      event: 'agent.call_ended',
-      channel: 'voice',
-      timestamp: new Date().toISOString(),
-      agentId: agentId || 'agt_demo_starter',
-      objective: cleanObjective,
-      data: {
-        callId: `call_sim_${idSuffix}`,
-        numberId: numberId || 'num_demo_starter',
-        direction: 'outbound',
-        from: '+19493925136',
-        to: cleanNumber,
-        startedAt: new Date(Date.now() - scenario.durationSeconds * 1000).toISOString(),
-        endedAt: new Date().toISOString(),
-        durationSeconds: scenario.durationSeconds,
-        status: scenario.status,
-        callSuccessful: scenario.callSuccessful,
-        summary: scenario.summary,
-        transcript: scenario.transcript,
-      },
-    },
-  };
+    case 'agent.message':
+      return {
+        scenarioId: scenario.id,
+        payload: {
+          event: 'agent.message',
+          channel: 'sms',
+          timestamp: now,
+          agentId: agt,
+          data: {
+            messageId: `msg_sim_${idSuffix}`,
+            conversationId: `conv_sim_${idSuffix}`,
+            numberId: num,
+            from: cleanNumber,
+            to: '+19493925136',
+            message: scenario.smsBody,
+            direction: 'inbound',
+            receivedAt: now,
+          },
+        },
+      };
+
+    case 'agent.message_delivered':
+      return {
+        scenarioId: scenario.id,
+        payload: {
+          event: 'agent.message_delivered',
+          channel: 'sms',
+          timestamp: now,
+          agentId: agt,
+          data: {
+            messageId: `msg_sim_${idSuffix}`,
+            conversationId: `conv_sim_${idSuffix}`,
+            numberId: num,
+            from: '+19493925136',
+            to: cleanNumber,
+            status: 'delivered',
+            deliveredAt: now,
+          },
+        },
+      };
+
+    case 'agent.message_read':
+      return {
+        scenarioId: scenario.id,
+        payload: {
+          event: 'agent.message_read',
+          channel: 'whatsapp',
+          timestamp: now,
+          agentId: agt,
+          data: {
+            messageId: `msg_sim_${idSuffix}`,
+            conversationId: `conv_sim_${idSuffix}`,
+            numberId: num,
+            from: '+19493925136',
+            to: cleanNumber,
+            status: 'read',
+            readAt: now,
+          },
+        },
+      };
+
+    case 'agent.message_failed':
+      return {
+        scenarioId: scenario.id,
+        payload: {
+          event: 'agent.message_failed',
+          channel: 'sms',
+          timestamp: now,
+          agentId: agt,
+          data: {
+            messageId: `msg_sim_${idSuffix}`,
+            conversationId: `conv_sim_${idSuffix}`,
+            numberId: num,
+            from: '+19493925136',
+            to: cleanNumber,
+            status: 'failed',
+            code: 'CARRIER_UNREGISTERED',
+            failureReason: 'Simulated carrier rejection: 10DLC campaign required for US A2P SMS.',
+          },
+        },
+      };
+
+    case 'agent.reaction':
+      return {
+        scenarioId: scenario.id,
+        payload: {
+          event: 'agent.reaction',
+          channel: 'imessage',
+          timestamp: now,
+          agentId: agt,
+          data: {
+            conversationId: `conv_sim_${idSuffix}`,
+            numberId: num,
+            reactionType: 'love',
+            fromNumber: cleanNumber,
+            direction: 'inbound',
+            messageId: `msg_sim_${idSuffix}`,
+            messageBody: cleanObjective,
+            createdAt: now,
+          },
+        },
+      };
+
+    case 'agent.contact_shared':
+      return {
+        scenarioId: scenario.id,
+        payload: {
+          event: 'agent.contact_shared',
+          channel: 'imessage',
+          timestamp: now,
+          agentId: agt,
+          data: {
+            numberId: num,
+            address: cleanNumber,
+            displayName: 'Alex Rivera',
+            firstName: 'Alex',
+            lastName: 'Rivera',
+          },
+        },
+      };
+
+    case 'number.released':
+      return {
+        scenarioId: scenario.id,
+        payload: {
+          event: 'number.released',
+          timestamp: now,
+          agentId: agt,
+          data: {
+            numberId: num,
+            phoneNumber: cleanNumber,
+            reason: 'expired',
+            expiresAt: now,
+          },
+        },
+      };
+
+    case 'agent.call_ended':
+    default:
+      return {
+        scenarioId: scenario.id,
+        payload: {
+          event: 'agent.call_ended',
+          channel: 'voice',
+          timestamp: now,
+          agentId: agt,
+          objective: cleanObjective,
+          data: {
+            callId: `call_sim_${idSuffix}`,
+            numberId: num,
+            direction: 'outbound',
+            from: '+19493925136',
+            to: cleanNumber,
+            startedAt: new Date(Date.now() - scenario.durationSeconds * 1000).toISOString(),
+            endedAt: now,
+            durationSeconds: scenario.durationSeconds,
+            status: scenario.status,
+            callSuccessful: scenario.callSuccessful,
+            summary: scenario.summary,
+            transcript: scenario.transcript,
+          },
+        },
+      };
+  }
 }

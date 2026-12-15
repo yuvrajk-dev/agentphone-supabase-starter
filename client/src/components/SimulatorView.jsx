@@ -1,7 +1,79 @@
 import { useEffect, useState } from 'react';
 
+const EVENT_OPTIONS = [
+  { id: 'agent.call_ended', label: 'Call ended', channel: 'voice' },
+  { id: 'agent.call_started', label: 'Call started', channel: 'voice' },
+  { id: 'agent.message', label: 'Text received', channel: 'sms' },
+  { id: 'agent.message_delivered', label: 'Message delivered', channel: 'sms' },
+  { id: 'agent.message_read', label: 'Message read', channel: 'whatsapp' },
+  { id: 'agent.message_failed', label: 'Message failed', channel: 'sms' },
+  { id: 'agent.reaction', label: 'Reaction received', channel: 'imessage' },
+  { id: 'agent.contact_shared', label: 'Contact shared', channel: 'imessage' },
+  { id: 'number.released', label: 'Number released', channel: 'system' },
+];
+
+function buildPreview(eventType, toNumber, objective) {
+  const num = toNumber || '+14155550199';
+  switch (eventType) {
+    case 'agent.call_started':
+      return {
+        event: 'agent.call_started',
+        channel: 'voice',
+        data: { callId: 'call_sim_preview', direction: 'outbound', to: num },
+      };
+    case 'agent.message':
+      return {
+        event: 'agent.message',
+        channel: 'sms',
+        data: { conversationId: 'conv_sim_preview', direction: 'inbound', from: num, message: `Reply regarding: ${objective}` },
+      };
+    case 'agent.message_delivered':
+      return {
+        event: 'agent.message_delivered',
+        channel: 'sms',
+        data: { messageId: 'msg_sim_preview', to: num, status: 'delivered' },
+      };
+    case 'agent.message_read':
+      return {
+        event: 'agent.message_read',
+        channel: 'whatsapp',
+        data: { messageId: 'msg_sim_preview', to: num, status: 'read' },
+      };
+    case 'agent.message_failed':
+      return {
+        event: 'agent.message_failed',
+        channel: 'sms',
+        data: { messageId: 'msg_sim_preview', to: num, status: 'failed', code: 'CARRIER_UNREGISTERED' },
+      };
+    case 'agent.reaction':
+      return {
+        event: 'agent.reaction',
+        channel: 'imessage',
+        data: { reactionType: 'love', fromNumber: num, messageBody: objective },
+      };
+    case 'agent.contact_shared':
+      return {
+        event: 'agent.contact_shared',
+        channel: 'imessage',
+        data: { address: num, displayName: 'Alex Rivera' },
+      };
+    case 'number.released':
+      return {
+        event: 'number.released',
+        data: { numberId: 'num_sim_preview', phoneNumber: num, reason: 'expired' },
+      };
+    default:
+      return {
+        event: 'agent.call_ended',
+        channel: 'voice',
+        objective,
+        data: { callId: 'call_sim_preview', direction: 'outbound', to: num, status: 'completed', durationSeconds: 48 },
+      };
+  }
+}
+
 export default function SimulatorView({ onSimulate, onViewLogs }) {
-  const [mode, setMode] = useState('call');
+  const [eventType, setEventType] = useState('agent.call_ended');
   const [toNumber, setToNumber] = useState('+14155550199');
   const [objective, setObjective] = useState('Confirm tomorrow 4 PM product walkthrough');
 
@@ -18,37 +90,14 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
     return () => clearInterval(timer);
   }, [cooldownSec]);
 
-  const previewPayload =
-    mode === 'sms'
-      ? {
-          event: 'agent.message',
-          channel: 'sms',
-          data: {
-            conversationId: 'conv_sim_preview',
-            direction: 'inbound',
-            from: toNumber || '+14155550199',
-            message: `Yes, 4 PM tomorrow works great! (${objective})`,
-          },
-        }
-      : {
-          event: 'agent.call_ended',
-          channel: 'voice',
-          objective,
-          data: {
-            direction: 'outbound',
-            to: toNumber || '+14155550199',
-            status: 'completed',
-            callSuccessful: true,
-            durationSeconds: 48,
-          },
-        };
+  const previewPayload = buildPreview(eventType, toNumber, objective);
 
   async function handleRunSimulation(e) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      const res = await onSimulate({ mode, toNumber, objective });
+      const res = await onSimulate({ eventType, toNumber, objective });
       setResult(res);
     } catch (err) {
       if (err.retryAfterSeconds) setCooldownSec(err.retryAfterSeconds);
@@ -66,9 +115,8 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
             Webhook Simulator
           </h1>
           <p className="mt-1 text-[13px] text-white/55">
-            Free ($0) sandbox — signs a payload with{' '}
-            <span className="font-mono text-white/80">AGENTPHONE_WEBHOOK_SECRET</span> and posts to{' '}
-            <span className="font-mono text-white/80">/api/agentphone-webhook</span>.
+            Free ($0) sandbox — test any of the 9 AgentPhone webhook events signed with{' '}
+            <span className="font-mono text-white/80">AGENTPHONE_WEBHOOK_SECRET</span>.
           </p>
         </div>
 
@@ -82,27 +130,31 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
           onSubmit={handleRunSimulation}
           className="space-y-4 rounded-[18px] border border-white/[0.04] bg-[#262626cc] p-5 md:p-6 backdrop-blur-[2px]"
         >
-          <div className="flex items-center justify-between border-b border-white/[0.06] pb-3.5">
-            <h2 className="text-sm font-semibold text-white">Event Parameters</h2>
-            <div className="flex gap-1 rounded-[10px] bg-[#151515] p-1">
-              {[
-                { id: 'call', label: 'agent.call_ended' },
-                { id: 'sms', label: 'agent.message' },
-              ].map((item) => (
+          <div className="border-b border-white/[0.06] pb-3.5">
+            <h2 className="text-sm font-semibold text-white">Choose Webhook Event</h2>
+            <p className="mt-0.5 text-xs text-white/50">
+              Voice &amp; SMS events rotate through 5 realistic scenarios automatically.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {EVENT_OPTIONS.map((opt) => {
+              const selected = eventType === opt.id;
+              return (
                 <button
-                  key={item.id}
+                  key={opt.id}
                   type="button"
-                  onClick={() => setMode(item.id)}
-                  className={`rounded-[7px] px-2.5 py-1 font-mono text-[11px] transition ${
-                    mode === item.id
-                      ? 'bg-[#2a2a2a] text-white'
-                      : 'text-white/60 hover:text-white'
+                  onClick={() => setEventType(opt.id)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                    selected
+                      ? 'bg-[#26b65a] text-white'
+                      : 'border border-white/[0.08] bg-[#151515] text-white/70 hover:border-white/20 hover:text-white'
                   }`}
                 >
-                  {item.label}
+                  {opt.label}
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
 
           <div>
@@ -122,7 +174,7 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
               Simulated Scenario / Objective
             </label>
             <textarea
-              rows={3}
+              rows={2}
               value={objective}
               onChange={(e) => setObjective(e.target.value)}
               className="w-full resize-none rounded-[10px] border border-white/[0.08] bg-[#151515] px-3 py-2 text-xs text-white outline-none transition focus:border-[#26b65a]/60"
@@ -138,7 +190,7 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
               ? 'Signing & Posting to Webhook...'
               : cooldownSec > 0
                 ? `Cooldown Active — Wait ${cooldownSec}s`
-                : 'Fire Signed Webhook Event'}
+                : `Fire Signed ${eventType}`}
           </button>
 
           {error && (

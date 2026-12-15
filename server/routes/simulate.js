@@ -26,8 +26,9 @@ router.post('/', async (req, res) => {
       return res.status(500).json({ error: 'AGENTPHONE_WEBHOOK_SECRET is missing in server/.env' });
     }
 
-    const { toNumber, objective, mode = 'call' } = req.body || {};
+    const { eventType, toNumber, objective, mode = 'call' } = req.body || {};
     const { scenarioId, payload } = buildSimulatedPayload({
+      eventType: eventType ? String(eventType).trim() : '',
       mode,
       toNumber: toNumber ? String(toNumber).trim() : '',
       objective: objective ? String(objective).trim() : '',
