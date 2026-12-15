@@ -178,7 +178,7 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
 
           <div>
             <p className="mb-1.5 text-[11px] font-medium text-white/55">Headers Sent</p>
-            <pre className="rounded-[12px] bg-[#151515] p-3 font-mono text-[11px] leading-relaxed text-white/65">
+            <pre className="overflow-x-hidden whitespace-pre-wrap break-words rounded-[12px] bg-[#151515] p-3 font-mono text-[11px] leading-relaxed text-white/65">
               {`POST /api/agentphone-webhook
 Content-Type: application/json
 X-Webhook-Timestamp: <unix_seconds_within_5m>
@@ -188,7 +188,7 @@ X-Webhook-Signature-v2: HMAC_SHA256("{timestamp}.{rawBody}")`}
 
           <div>
             <p className="mb-1.5 text-[11px] font-medium text-white/55">Payload Preview</p>
-            <pre className="max-h-56 overflow-auto rounded-[12px] bg-[#151515] p-3 font-mono text-[11px] leading-relaxed text-white/65">
+            <pre className="max-h-72 overflow-x-hidden overflow-y-auto whitespace-pre-wrap break-words rounded-[12px] bg-[#151515] p-3 font-mono text-[11px] leading-relaxed text-white/65">
               {JSON.stringify(previewPayload, null, 2)}
             </pre>
           </div>

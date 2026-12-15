@@ -98,7 +98,7 @@ export default function App() {
       />
 
       <main className="flex min-h-0 flex-1 flex-col p-2 md:p-3 md:pl-0">
-        <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-y-auto rounded-[24px] border border-[rgba(255,255,255,0.03)] bg-[#1a1a1a] p-4 md:p-7">
+        <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-x-hidden overflow-y-auto rounded-[24px] border border-[rgba(255,255,255,0.03)] bg-[#1a1a1a] p-4 md:p-7">
           {activeTab === 'logs' && (
             <SupabaseLogsView
               logs={logs}

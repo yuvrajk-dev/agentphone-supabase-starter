@@ -323,7 +323,7 @@ export default function SupabaseLogsView({
 
               <div>
                 <p className="mb-1.5 text-[11px] font-medium text-white/55">Raw Payload</p>
-                <pre className="max-h-48 overflow-auto rounded-[12px] bg-[#151515] p-3 font-mono text-[11px] leading-relaxed text-white/65">
+                <pre className="max-h-56 overflow-x-hidden overflow-y-auto whitespace-pre-wrap break-words rounded-[12px] bg-[#151515] p-3 font-mono text-[11px] leading-relaxed text-white/65">
                   {JSON.stringify(activeLog.raw_payload || {}, null, 2)}
                 </pre>
               </div>

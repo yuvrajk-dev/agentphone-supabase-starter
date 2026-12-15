@@ -27,3 +27,27 @@ body {
   color: #ffffff;
   font-family: var(--font-sans);
 }
+
+/* Keep scrollbars thin and dark-blended on Windows/Chrome */
+.app-dashboard * {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+.app-dashboard *::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.app-dashboard *::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.app-dashboard *::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+}
+
+.app-dashboard *::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
