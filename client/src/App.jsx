@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import DispatchView from './components/DispatchView.jsx';
 import SetupView from './components/SetupView.jsx';
 import Sidebar from './components/Sidebar.jsx';
@@ -22,6 +22,14 @@ export default function App() {
   const [logsError, setLogsError] = useState(null);
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
+  const simTimersRef = useRef([]);
+
+  useEffect(() => {
+    const timers = simTimersRef.current;
+    return () => {
+      timers.forEach((id) => clearTimeout(id));
+    };
+  }, []);
 
   const loadHealth = useCallback(async ({ showChecking = false } = {}) => {
     if (showChecking) setHealthChecking(true);
@@ -101,6 +109,16 @@ export default function App() {
   async function handleSimulate(payload) {
     const res = await simulateSignedWebhook(payload);
     await loadLogs();
+    if (Array.isArray(res.timeline)) {
+      res.timeline
+        .filter((step) => step.delayMs > 0)
+        .forEach((step) => {
+          const timerId = setTimeout(() => {
+            loadLogs();
+          }, step.delayMs + 450);
+          simTimersRef.current.push(timerId);
+        });
+    }
     return res;
   }
 

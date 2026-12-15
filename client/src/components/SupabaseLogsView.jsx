@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import InfoTip from './InfoTip.jsx';
 
+const MESSAGING_CHANNELS = new Set(['sms', 'imessage', 'whatsapp', 'mms', 'rcs']);
+
 const STATUS_BADGE = {
   completed: 'bg-[#26b65a]/15 text-[#4ade80] ring-[#26b65a]/25',
   received: 'bg-[#26b65a]/15 text-[#4ade80] ring-[#26b65a]/25',
@@ -42,7 +44,9 @@ export default function SupabaseLogsView({
   const filteredLogs = useMemo(() => {
     const query = search.trim().toLowerCase();
     return logs.filter((row) => {
-      if (channelFilter !== 'all' && row.channel !== channelFilter) return false;
+      if (channelFilter === 'voice' && row.channel !== 'voice') return false;
+      if (channelFilter === 'messaging' && !MESSAGING_CHANNELS.has(row.channel)) return false;
+      if (channelFilter === 'system' && row.channel !== 'system') return false;
       if (!query) return true;
       return (
         String(row.to_number || '').toLowerCase().includes(query) ||
@@ -116,11 +120,10 @@ export default function SupabaseLogsView({
           <button
             type="button"
             onClick={onToggleAutoRefresh}
-            className={`rounded-[10px] border px-3 py-1.5 text-xs font-medium transition ${
-              autoRefresh
-                ? 'border-[#26b65a]/30 bg-[#26b65a]/10 text-[#4ade80]'
-                : 'border-white/[0.08] bg-[#262626cc] text-white/70 hover:text-white'
-            }`}
+            className={`rounded-[10px] border px-3 py-1.5 text-xs font-medium transition ${autoRefresh
+              ? 'border-[#26b65a]/30 bg-[#26b65a]/10 text-[#4ade80]'
+              : 'border-white/[0.08] bg-[#262626cc] text-white/70 hover:text-white'
+              }`}
           >
             {autoRefresh ? 'Auto-sync: 3s' : 'Auto-sync: Off'}
           </button>
@@ -173,17 +176,17 @@ export default function SupabaseLogsView({
               {[
                 { id: 'all', label: 'All' },
                 { id: 'voice', label: 'Voice' },
-                { id: 'sms', label: 'SMS' },
+                { id: 'messaging', label: 'Messaging' },
+                { id: 'system', label: 'System' },
               ].map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setChannelFilter(tab.id)}
-                  className={`rounded-[7px] px-3 py-1 text-xs font-medium transition ${
-                    channelFilter === tab.id
-                      ? 'bg-[#2a2a2a] text-white'
-                      : 'text-white/60 hover:text-white'
-                  }`}
+                  className={`rounded-[7px] px-3 py-1 text-xs font-medium transition ${channelFilter === tab.id
+                    ? 'bg-[#2a2a2a] text-white'
+                    : 'text-white/60 hover:text-white'
+                    }`}
                 >
                   {tab.label}
                 </button>
@@ -244,11 +247,10 @@ export default function SupabaseLogsView({
                       <tr
                         key={row.id}
                         onClick={() => setSelectedId(row.id)}
-                        className={`cursor-pointer transition-colors duration-150 ${
-                          isSelected
-                            ? 'bg-white/[0.06] shadow-[inset_2px_0_0_#26b65a]'
-                            : 'hover:bg-white/[0.03]'
-                        }`}
+                        className={`cursor-pointer transition-colors duration-150 ${isSelected
+                          ? 'bg-white/[0.06] shadow-[inset_2px_0_0_#26b65a]'
+                          : 'hover:bg-white/[0.03]'
+                          }`}
                       >
                         <td className="px-5 py-3.5 font-mono text-[11px] uppercase text-white/80">
                           {row.channel || 'voice'}
@@ -345,11 +347,10 @@ export default function SupabaseLogsView({
                       return (
                         <div
                           key={idx}
-                          className={`rounded-[12px] border px-3 py-2 text-xs ${
-                            isAgent
-                              ? 'border-[#26b65a]/25 bg-[#15281c] text-white'
-                              : 'border-white/[0.05] bg-[#151515] text-white/80'
-                          }`}
+                          className={`rounded-[12px] border px-3 py-2 text-xs ${isAgent
+                            ? 'border-[#26b65a]/25 bg-[#15281c] text-white'
+                            : 'border-white/[0.05] bg-[#151515] text-white/80'
+                            }`}
                         >
                           <span className="mb-0.5 block font-mono text-[10px] uppercase text-white/45">
                             {turn.role || 'speaker'}

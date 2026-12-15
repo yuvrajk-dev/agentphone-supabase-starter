@@ -1,5 +1,8 @@
 import express from 'express';
-import { buildSimulatedBatch } from '../data/simulatorMocks.js';
+import {
+  buildSimulatedPayload,
+  buildTimedSimulationSequence,
+} from '../data/simulatorMocks.js';
 import { signWebhookPayload } from '../lib/hmac.js';
 import { createFixedWindowLimiter } from '../lib/rateLimit.js';
 
@@ -11,8 +14,9 @@ const simulateCooldown = createFixedWindowLimiter({
 });
 
 async function dispatchSignedWebhook(port, secret, payload) {
+  const freshPayload = { ...payload, timestamp: new Date().toISOString() };
   const timestamp = String(Math.floor(Date.now() / 1000));
-  const rawBody = JSON.stringify(payload);
+  const rawBody = JSON.stringify(freshPayload);
   const signature = signWebhookPayload(timestamp, rawBody, secret);
 
   const webhookRes = await fetch(`http://127.0.0.1:${port}/api/agentphone-webhook`, {
@@ -21,7 +25,7 @@ async function dispatchSignedWebhook(port, secret, payload) {
       'Content-Type': 'application/json',
       'X-Webhook-Timestamp': timestamp,
       'X-Webhook-Signature': `sha256=${signature}`,
-      'X-Webhook-Event': payload.event,
+      'X-Webhook-Event': freshPayload.event,
     },
     body: rawBody,
   });
@@ -51,47 +55,72 @@ router.post('/', async (req, res) => {
       return res.status(500).json({ error: 'AGENTPHONE_WEBHOOK_SECRET is missing in server/.env' });
     }
 
-    const { events, eventType, toNumber, objective, mode = 'call' } = req.body || {};
-    const requestedEvents =
-      Array.isArray(events) && events.length > 0
-        ? events
-        : eventType
-          ? [String(eventType).trim()]
-          : [];
-
-    const { scenarioId, items } = buildSimulatedBatch({
-      events: requestedEvents,
-      mode,
-      toNumber: toNumber ? String(toNumber).trim() : '',
-      objective: objective ? String(objective).trim() : '',
-      agentId: process.env.AGENTPHONE_AGENT_ID,
-      numberId: process.env.AGENTPHONE_NUMBER_ID,
-    });
-
+    const { eventType, toNumber, objective, mode = 'call' } = req.body || {};
+    const cleanMode = mode === 'sms' ? 'sms' : 'call';
+    const cleanNumber = toNumber ? String(toNumber).trim() : '';
+    const cleanObjective = objective ? String(objective).trim() : '';
     const port = req.socket?.localPort || Number(process.env.PORT) || 5000;
-    const results = [];
 
-    for (const item of items) {
-      const delivery = await dispatchSignedWebhook(port, secret, item.payload);
+    // Backwards-compatible single-event trigger if a caller specifies eventType explicitly
+    if (eventType) {
+      const { scenarioId, payload } = buildSimulatedPayload({
+        eventType: String(eventType).trim(),
+        mode: cleanMode,
+        toNumber: cleanNumber,
+        objective: cleanObjective,
+        agentId: process.env.AGENTPHONE_AGENT_ID,
+        numberId: process.env.AGENTPHONE_NUMBER_ID,
+      });
+      const delivery = await dispatchSignedWebhook(port, secret, payload);
       if (!delivery.ok) {
         return res.status(delivery.status).json(delivery.webhookData);
       }
-      results.push({
-        event: item.payload.event,
+      return res.status(200).json({
+        simulated: true,
+        mode: cleanMode,
+        scenarioId,
+        event: payload.event,
         signaturePreview: delivery.signaturePreview,
         webhookResponse: delivery.webhookData,
       });
     }
 
-    const last = results[results.length - 1];
+    // Default timed sequence replicating live AgentPhone call/SMS webhook progression
+    const { scenarioId, steps } = buildTimedSimulationSequence({
+      mode: cleanMode,
+      toNumber: cleanNumber,
+      objective: cleanObjective,
+      agentId: process.env.AGENTPHONE_AGENT_ID,
+      numberId: process.env.AGENTPHONE_NUMBER_ID,
+    });
+
+    const [firstStep, ...laterSteps] = steps;
+    const firstDelivery = await dispatchSignedWebhook(port, secret, firstStep.payload);
+    if (!firstDelivery.ok) {
+      return res.status(firstDelivery.status).json(firstDelivery.webhookData);
+    }
+
+    for (const step of laterSteps) {
+      setTimeout(() => {
+        dispatchSignedWebhook(port, secret, step.payload).catch((err) => {
+          console.error(`Delayed simulated webhook (${step.payload.event}) failed:`, err);
+        });
+      }, step.delayMs);
+    }
+
     return res.status(200).json({
       simulated: true,
+      mode: cleanMode,
       scenarioId,
-      event: last.event,
-      events: results.map((r) => r.event),
-      signaturePreview: results[0].signaturePreview,
-      results,
-      webhookResponse: last.webhookResponse,
+      event: firstStep.payload.event,
+      signaturePreview: firstDelivery.signaturePreview,
+      webhookResponse: firstDelivery.webhookData,
+      timeline: steps.map((step, idx) => ({
+        event: step.payload.event,
+        label: step.label,
+        delayMs: step.delayMs,
+        status: idx === 0 ? 'sent' : 'scheduled',
+      })),
     });
   } catch (err) {
     console.error('POST /api/simulate-webhook error:', err);

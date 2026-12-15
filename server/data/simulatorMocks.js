@@ -82,18 +82,6 @@ export const SIMULATOR_SCENARIOS = [
 
 let scenarioCursor = 0;
 
-export const LIFECYCLE_ORDER = [
-  'agent.call_started',
-  'agent.call_ended',
-  'agent.message',
-  'agent.message_delivered',
-  'agent.message_read',
-  'agent.message_failed',
-  'agent.reaction',
-  'agent.contact_shared',
-  'number.released',
-];
-
 function nextScenario() {
   const scenario = SIMULATOR_SCENARIOS[scenarioCursor];
   scenarioCursor = (scenarioCursor + 1) % SIMULATOR_SCENARIOS.length;
@@ -112,6 +100,7 @@ export function buildSimulatedPayload({
   numberId,
   scenario: providedScenario,
   idSuffix: providedIdSuffix,
+  channelOverride,
 } = {}) {
   const scenario = providedScenario || nextScenario();
   const resolvedEvent = eventType || (mode === 'sms' ? 'agent.message' : 'agent.call_ended');
@@ -192,7 +181,7 @@ export function buildSimulatedPayload({
         scenarioId: scenario.id,
         payload: {
           event: 'agent.message_read',
-          channel: 'whatsapp',
+          channel: channelOverride || 'whatsapp',
           timestamp: now,
           agentId: agt,
           data: {
@@ -313,40 +302,58 @@ export function buildSimulatedPayload({
 }
 
 /**
- * Builds an ordered batch of correlated mock webhook payloads sharing one scenario and ID suffix.
+ * Builds a realistic timed webhook sequence for Voice Call or Text / SMS.
+ * Replicates AgentPhone firing start/delivered immediately and follow-up updates a few seconds later.
  */
-export function buildSimulatedBatch({
-  events = [],
+export function buildTimedSimulationSequence({
   mode = 'call',
   toNumber,
   objective,
   agentId,
   numberId,
 } = {}) {
-  const uniqueValid = [...new Set(events)]
-    .map((ev) => String(ev).trim())
-    .filter((ev) => LIFECYCLE_ORDER.includes(ev));
-
-  const ordered =
-    uniqueValid.length > 0
-      ? uniqueValid.sort((a, b) => LIFECYCLE_ORDER.indexOf(a) - LIFECYCLE_ORDER.indexOf(b))
-      : [mode === 'sms' ? 'agent.message' : 'agent.call_ended'];
-
   const scenario = nextScenario();
   const idSuffix = crypto.randomBytes(4).toString('hex');
+  const baseArgs = { mode, toNumber, objective, agentId, numberId, scenario, idSuffix };
 
-  const items = ordered.map((eventType) =>
-    buildSimulatedPayload({
-      eventType,
-      mode,
-      toNumber,
-      objective,
-      agentId,
-      numberId,
-      scenario,
-      idSuffix,
-    })
-  );
+  if (mode === 'sms') {
+    const delivered = buildSimulatedPayload({ ...baseArgs, eventType: 'agent.message_delivered' });
+    const read = buildSimulatedPayload({
+      ...baseArgs,
+      eventType: 'agent.message_read',
+      channelOverride: 'sms',
+    });
+    const reply = buildSimulatedPayload({ ...baseArgs, eventType: 'agent.message' });
+    reply.payload.data.messageId = `msg_sim_${idSuffix}_reply`;
+    reply.payload.recentHistory = [
+      {
+        content: objective && objective !== 'Confirm tomorrow 4 PM product walkthrough'
+          ? objective
+          : scenario.objective,
+        direction: 'outbound',
+        channel: 'sms',
+        at: delivered.payload.timestamp,
+      },
+    ];
 
-  return { scenarioId: scenario.id, items };
+    return {
+      scenarioId: scenario.id,
+      steps: [
+        { delayMs: 0, label: 'Text delivered', payload: delivered.payload },
+        { delayMs: 3000, label: 'Text read by recipient', payload: read.payload },
+        { delayMs: 6000, label: 'Customer reply received', payload: reply.payload },
+      ],
+    };
+  }
+
+  const started = buildSimulatedPayload({ ...baseArgs, eventType: 'agent.call_started' });
+  const ended = buildSimulatedPayload({ ...baseArgs, eventType: 'agent.call_ended' });
+
+  return {
+    scenarioId: scenario.id,
+    steps: [
+      { delayMs: 0, label: 'Call connected (in_progress)', payload: started.payload },
+      { delayMs: 4000, label: 'Call ended & transcript logged', payload: ended.payload },
+    ],
+  };
 }
