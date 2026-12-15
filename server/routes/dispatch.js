@@ -3,6 +3,7 @@ import express from 'express';
 import { callAgentPhoneApi } from '../lib/agentphone.js';
 import { createFailureLockout } from '../lib/rateLimit.js';
 import { formatSupabaseError, supabase } from '../lib/supabase.js';
+import { appendEventTimeline, findMessagingLog, mergeTranscript } from './webhook.js';
 
 const router = express.Router();
 const pinLockout = createFailureLockout({
@@ -80,34 +81,48 @@ router.post('/', async (req, res) => {
         });
       }
 
+      const convId = apiRes.data.conversationId || apiRes.data.conversation_id || null;
+      const msgStatus = apiRes.data.status || 'sent';
+      const existingThread = await findMessagingLog(
+        { conversationId: convId, messageId: apiRes.data.id || apiRes.data.messageId },
+        cleanNumber
+      );
+
+      if (existingThread && !existingThread.call_id?.startsWith('conv_sim_')) {
+        const { data: updatedRow, error } = await supabase
+          .from('agent_logs')
+          .update({
+            call_id: convId || existingThread.call_id,
+            event_type: 'dispatch.sms',
+            status: msgStatus,
+            summary: `Outbound SMS sent: ${cleanObjective.slice(0, 120)}`,
+            transcript: mergeTranscript(existingThread.transcript, [
+              { role: 'agent', content: cleanObjective },
+            ]),
+            raw_payload: appendEventTimeline(existingThread, 'dispatch.sms', msgStatus, apiRes.data),
+          })
+          .eq('id', existingThread.id)
+          .select()
+          .single();
+
+        if (error) throw error;
+        return res.status(201).json({ log: updatedRow, agentphone: apiRes.data });
+      }
+
       const { data: row, error } = await supabase
         .from('agent_logs')
         .insert({
-          call_id:
-            apiRes.data.conversationId ||
-            apiRes.data.conversation_id ||
-            apiRes.data.id ||
-            apiRes.data.messageId ||
-            null,
+          call_id: convId || apiRes.data.id || apiRes.data.messageId || null,
           channel: 'sms',
           direction: 'outbound',
           to_number: cleanNumber,
           objective: cleanObjective,
           event_type: 'dispatch.sms',
-          status: apiRes.data.status || 'sent',
+          status: msgStatus,
           hmac_verified: false,
           summary: `Outbound SMS sent: ${cleanObjective.slice(0, 120)}`,
           transcript: [{ role: 'agent', content: cleanObjective }],
-          raw_payload: {
-            ...apiRes.data,
-            _timeline: [
-              {
-                event: 'dispatch.sms',
-                status: apiRes.data.status || 'sent',
-                at: new Date().toISOString(),
-              },
-            ],
-          },
+          raw_payload: appendEventTimeline(null, 'dispatch.sms', msgStatus, apiRes.data),
         })
         .select()
         .single();

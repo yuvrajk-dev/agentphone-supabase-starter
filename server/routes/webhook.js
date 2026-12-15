@@ -25,7 +25,7 @@ async function findLogByCallId(callId) {
   return data || null;
 }
 
-async function findMessagingLog(data, phoneNumber) {
+export async function findMessagingLog(data, phoneNumber) {
   const byConv = await findLogByCallId(data?.conversationId);
   if (byConv) return byConv;
 
@@ -44,7 +44,7 @@ async function findMessagingLog(data, phoneNumber) {
   return byPhone || null;
 }
 
-function appendEventTimeline(existing, event, status, payload, extraFields = {}) {
+export function appendEventTimeline(existing, event, status, payload, extraFields = {}) {
   const base = Array.isArray(existing?.raw_payload?._timeline)
     ? [...existing.raw_payload._timeline]
     : existing
@@ -60,18 +60,32 @@ function appendEventTimeline(existing, event, status, payload, extraFields = {})
   return { ...payload, ...extraFields, _timeline: base };
 }
 
-function mergeTranscript(existingTranscript, incomingTurns) {
-  const combined = [
-    ...(Array.isArray(existingTranscript) ? existingTranscript : []),
-    ...(Array.isArray(incomingTurns) ? incomingTurns : []),
-  ];
-  const deduped = [];
-  for (const turn of combined) {
-    const prev = deduped[deduped.length - 1];
-    if (prev && prev.role === turn.role && prev.content === turn.content) continue;
-    deduped.push(turn);
+export function mergeTranscript(existingTranscript, incomingTurns) {
+  const existing = Array.isArray(existingTranscript) ? existingTranscript : [];
+  const incoming = Array.isArray(incomingTurns) ? incomingTurns : [];
+  if (existing.length === 0) return incoming.length > 0 ? [...incoming] : null;
+  if (incoming.length === 0) return [...existing];
+
+  // Find longest suffix of existing matching prefix of incoming so recentHistory never duplicates turns.
+  const maxOverlap = Math.min(existing.length, incoming.length);
+  let overlap = 0;
+  for (let k = maxOverlap; k >= 1; k -= 1) {
+    let matches = true;
+    for (let i = 0; i < k; i += 1) {
+      const a = existing[existing.length - k + i];
+      const b = incoming[i];
+      if (!a || !b || a.role !== b.role || a.content !== b.content) {
+        matches = false;
+        break;
+      }
+    }
+    if (matches) {
+      overlap = k;
+      break;
+    }
   }
-  return deduped.length > 0 ? deduped : null;
+
+  return [...existing, ...incoming.slice(overlap)];
 }
 
 function mapRecentHistory(recentHistory) {
@@ -319,6 +333,8 @@ async function handleAgentPhoneEvent(payload) {
   const counterparty = data.direction === 'outbound' ? data.to || data.from : data.from || data.to;
   const summaryText = messageText ? `${channel.toUpperCase()}: ${messageText.slice(0, 140)}` : event;
 
+  const msgStatus = data.direction === 'outbound' ? 'sent' : 'received';
+
   if (channel !== 'voice') {
     const existing = await findMessagingLog(data, counterparty);
     if (existing) {
@@ -328,11 +344,11 @@ async function handleAgentPhoneEvent(payload) {
         .update({
           call_id: data.conversationId || existing.call_id,
           event_type: event,
-          status: 'received',
+          status: msgStatus,
           hmac_verified: true,
           summary: summaryText,
           transcript: mergedTranscript,
-          raw_payload: appendEventTimeline(existing, event, 'received', payload),
+          raw_payload: appendEventTimeline(existing, event, msgStatus, payload),
         })
         .eq('id', existing.id);
       if (error) throw error;
@@ -347,11 +363,11 @@ async function handleAgentPhoneEvent(payload) {
     to_number: counterparty || null,
     objective: messageText,
     event_type: event,
-    status: 'received',
+    status: msgStatus,
     hmac_verified: true,
     summary: summaryText,
     transcript: transcriptTurn,
-    raw_payload: appendEventTimeline(null, event, 'received', payload),
+    raw_payload: appendEventTimeline(null, event, msgStatus, payload),
   });
   if (error) throw error;
 

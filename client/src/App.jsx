@@ -9,6 +9,7 @@ import {
   fetchHealth,
   fetchLogs,
   simulateSignedWebhook,
+  syncLogStatus,
 } from './lib/api.js';
 
 export default function App() {
@@ -128,6 +129,12 @@ export default function App() {
     return res;
   }
 
+  async function handleSyncLog(id) {
+    const res = await syncLogStatus(id);
+    await loadLogs();
+    return res;
+  }
+
   return (
     <div className="app-dashboard flex min-h-screen flex-col bg-[#151515] text-white md:h-screen md:flex-row md:overflow-hidden">
       <Sidebar
@@ -140,9 +147,10 @@ export default function App() {
       />
 
       <main className="flex min-h-0 flex-1 flex-col p-2.5 md:p-3 md:pl-0">
-        <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-x-hidden overflow-y-auto rounded-[24px] border border-[rgba(255,255,255,0.04)] bg-[#1a1a1a] p-5 md:p-7">
-          <div key={activeTab} className="panel-enter flex min-h-0 w-full flex-1 flex-col">
-            {activeTab === 'logs' && (
+        <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-[24px] border border-[rgba(255,255,255,0.04)] bg-[#1a1a1a]">
+          <div className="my-3 mr-1.5 min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+            <div key={activeTab} className="panel-enter flex min-h-full w-full flex-col px-5 py-2 md:px-7 md:py-4">
+              {activeTab === 'logs' && (
               <SupabaseLogsView
                 logs={logs}
                 loading={logsLoading}
@@ -153,6 +161,7 @@ export default function App() {
                 onRefresh={handleManualRefresh}
                 onGoToSimulator={() => setActiveTab('simulator')}
                 onGoToDispatch={() => setActiveTab('dispatch')}
+                onSyncLog={handleSyncLog}
               />
             )}
 
@@ -170,7 +179,8 @@ export default function App() {
               />
             )}
 
-            {activeTab === 'setup' && <SetupView health={health} />}
+              {activeTab === 'setup' && <SetupView health={health} />}
+            </div>
           </div>
         </div>
       </main>

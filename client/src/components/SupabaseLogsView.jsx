@@ -43,28 +43,24 @@ function getLifecycleStages(log) {
   ) {
     const status = log.status;
     const failed = status === 'failed';
-    const activeIdx =
-      status === 'received'
-        ? 4
-        : status === 'read'
-          ? 3
-          : status === 'delivered'
-            ? 2
-            : 1;
-    const labels = ['Sent', failed ? 'Failed' : 'Delivered', 'Read', 'Replied'];
-    return labels.map((label, idx) => ({
-      label,
-      state:
-        failed && idx === 1
-          ? 'failed'
-          : failed && idx > 1
-            ? 'pending'
-            : idx < activeIdx
-              ? 'done'
-              : idx === activeIdx
-                ? 'active'
-                : 'pending',
-    }));
+    const timeline = Array.isArray(log.raw_payload?._timeline) ? log.raw_payload._timeline : null;
+    const hasTimelineStatus = (s) => timeline?.some((item) => item.status === s);
+
+    const hasDelivered = timeline
+      ? hasTimelineStatus('delivered')
+      : ['delivered', 'read', 'received'].includes(status);
+    const hasRead = timeline ? hasTimelineStatus('read') : ['read', 'received'].includes(status);
+    const hasReplied = status === 'received' || Boolean(hasTimelineStatus('received'));
+
+    return [
+      { label: 'Sent', state: 'done' },
+      {
+        label: failed ? 'Failed' : 'Delivered',
+        state: failed ? 'failed' : hasDelivered ? 'done' : 'pending',
+      },
+      { label: 'Read', state: !failed && hasRead ? 'done' : 'pending' },
+      { label: 'Replied', state: !failed && hasReplied ? 'done' : 'pending' },
+    ];
   }
 
   return null;
@@ -91,10 +87,26 @@ export default function SupabaseLogsView({
   onRefresh,
   onGoToSimulator,
   onGoToDispatch,
+  onSyncLog,
 }) {
   const [channelFilter, setChannelFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState(null);
+  const [syncingId, setSyncingId] = useState(null);
+  const [syncError, setSyncError] = useState(null);
+
+  async function handleSyncClick(logId) {
+    if (!onSyncLog || !logId) return;
+    setSyncingId(logId);
+    setSyncError(null);
+    try {
+      await onSyncLog(logId);
+    } catch (err) {
+      setSyncError(err.message);
+    } finally {
+      setSyncingId(null);
+    }
+  }
 
   const filteredLogs = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -305,7 +317,10 @@ export default function SupabaseLogsView({
                     return (
                       <tr
                         key={row.id}
-                        onClick={() => setSelectedId(row.id)}
+                        onClick={() => {
+                          setSelectedId(row.id);
+                          setSyncError(null);
+                        }}
                         className={`cursor-pointer transition-colors duration-150 ${isSelected
                           ? 'bg-white/[0.06] shadow-[inset_2px_0_0_#26b65a]'
                           : 'hover:bg-white/[0.03]'
@@ -417,6 +432,28 @@ export default function SupabaseLogsView({
                   })}
                 </div>
               )}
+
+              {activeLog.channel === 'voice' &&
+                (activeLog.status === 'queued' || activeLog.status === 'in_progress') &&
+                activeLog.call_id &&
+                !activeLog.call_id.startsWith('call_sim_') && (
+                  <div className="space-y-1.5 rounded-[12px] border border-amber-500/20 bg-amber-500/[0.06] px-3 py-2.5 text-[11px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-amber-200/85">
+                        Awaiting webhook — sync manually if Call ended is off.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleSyncClick(activeLog.id)}
+                        disabled={syncingId === activeLog.id}
+                        className="shrink-0 rounded-[8px] border border-amber-400/30 bg-amber-500/15 px-2.5 py-1 font-medium text-amber-200 transition hover:bg-amber-500/25 disabled:opacity-50"
+                      >
+                        {syncingId === activeLog.id ? 'Syncing...' : 'Sync Status'}
+                      </button>
+                    </div>
+                    {syncError && <p className="text-red-300">{syncError}</p>}
+                  </div>
+                )}
 
               {eventTimeline.length > 0 && (
                 <div>

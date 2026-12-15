@@ -1,9 +1,6 @@
 const AGENTPHONE_API_BASE = 'https://api.agentphone.ai';
 
-/**
- * Calls AgentPhone REST API with bearer auth and parses JSON safely.
- */
-export async function callAgentPhoneApi(path, payload) {
+async function requestAgentPhone(path, { method = 'POST', payload } = {}) {
   const apiKey = process.env.AGENTPHONE_API_KEY;
   if (!apiKey) {
     return {
@@ -13,17 +10,31 @@ export async function callAgentPhoneApi(path, payload) {
     };
   }
 
-  const res = await fetch(`${AGENTPHONE_API_BASE}${path}`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(payload),
-  });
+  const headers = { Authorization: `Bearer ${apiKey}` };
+  const options = { method, headers };
 
+  if (payload !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify(payload);
+  }
+
+  const res = await fetch(`${AGENTPHONE_API_BASE}${path}`, options);
   const data = await res.json().catch(() => ({}));
   return { ok: res.ok, status: res.status, data };
+}
+
+/**
+ * Sends a POST request to the AgentPhone REST API with bearer auth.
+ */
+export function callAgentPhoneApi(path, payload) {
+  return requestAgentPhone(path, { method: 'POST', payload });
+}
+
+/**
+ * Sends a GET request to the AgentPhone REST API with bearer auth.
+ */
+export function getAgentPhoneApi(path) {
+  return requestAgentPhone(path, { method: 'GET' });
 }
 
 /**

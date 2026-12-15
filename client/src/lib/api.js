@@ -23,6 +23,12 @@ export function fetchLogs() {
   return requestJson('/api/logs');
 }
 
+export function syncLogStatus(id) {
+  return requestJson(`/api/logs/${encodeURIComponent(id)}/sync`, {
+    method: 'POST',
+  });
+}
+
 export function dispatchAgentAction({ mode, toNumber, objective, autoFollowupSms, pin }) {
   return requestJson('/api/dispatch', {
     method: 'POST',

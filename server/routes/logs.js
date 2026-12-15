@@ -1,7 +1,19 @@
 import express from 'express';
+import { getAgentPhoneApi } from '../lib/agentphone.js';
 import { formatSupabaseError, supabase } from '../lib/supabase.js';
+import { appendEventTimeline } from './webhook.js';
 
 const router = express.Router();
+
+function normalizeSyncedCallStatus(rawStatus, fallbackStatus) {
+  const value = String(rawStatus || '').toLowerCase();
+  if (value === 'ended' || value === 'completed') return 'completed';
+  if (value === 'in_progress' || value === 'active' || value === 'connected') return 'in_progress';
+  if (value === 'failed' || value === 'error' || value === 'no_answer' || value === 'canceled') {
+    return 'failed';
+  }
+  return rawStatus || fallbackStatus || 'queued';
+}
 
 router.get('/', async (_req, res) => {
   try {
@@ -15,6 +27,87 @@ router.get('/', async (_req, res) => {
     return res.json({ logs: data || [] });
   } catch (err) {
     console.error('GET /api/logs error:', err);
+    return res.status(500).json({ error: formatSupabaseError(err) });
+  }
+});
+
+router.post('/:id/sync', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { data: existing, error: fetchError } = await supabase
+      .from('agent_logs')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (fetchError) throw fetchError;
+    if (!existing) {
+      return res.status(404).json({ error: 'Log entry not found.' });
+    }
+
+    if (existing.channel !== 'voice' || !existing.call_id) {
+      return res.status(400).json({ error: 'Sync is only available for live voice calls with a call_id.' });
+    }
+
+    if (existing.call_id.startsWith('call_sim_')) {
+      return res.status(400).json({ error: 'Simulated calls update automatically via local timers.' });
+    }
+
+    const encodedCallId = encodeURIComponent(existing.call_id);
+    const callRes = await getAgentPhoneApi(`/v1/calls/${encodedCallId}`);
+    if (!callRes.ok) {
+      return res.status(callRes.status).json({
+        error:
+          callRes.data?.error?.message ||
+          callRes.data?.message ||
+          'Failed to fetch call status from AgentPhone.',
+      });
+    }
+
+    const callObj = callRes.data?.data || callRes.data || {};
+    const nextStatus = normalizeSyncedCallStatus(callObj.status, existing.status);
+
+    let transcript = Array.isArray(callObj.transcript) ? callObj.transcript : existing.transcript;
+    if (!Array.isArray(transcript) && nextStatus === 'completed') {
+      const transcriptRes = await getAgentPhoneApi(`/v1/calls/${encodedCallId}/transcript`);
+      if (transcriptRes.ok) {
+        const items = transcriptRes.data?.transcript || transcriptRes.data?.data || transcriptRes.data;
+        if (Array.isArray(items)) transcript = items;
+      }
+    }
+
+    const nextSummary =
+      callObj.summary ||
+      (nextStatus === 'completed'
+        ? 'Call completed (synced via AgentPhone API).'
+        : nextStatus === 'in_progress'
+          ? 'Call connected — conversation in progress...'
+          : existing.summary);
+
+    const nextRawPayload = appendEventTimeline(
+      existing,
+      'api.sync',
+      nextStatus,
+      { ...callObj, timestamp: new Date().toISOString() },
+      existing.raw_payload?.autoFollowupSms ? { autoFollowupSms: true } : {}
+    );
+
+    const { data: updated, error: updateError } = await supabase
+      .from('agent_logs')
+      .update({
+        status: nextStatus,
+        summary: nextSummary,
+        transcript,
+        raw_payload: nextRawPayload,
+      })
+      .eq('id', existing.id)
+      .select()
+      .single();
+
+    if (updateError) throw updateError;
+    return res.json({ synced: true, log: updated });
+  } catch (err) {
+    console.error('POST /api/logs/:id/sync error:', err);
     return res.status(500).json({ error: formatSupabaseError(err) });
   }
 });
