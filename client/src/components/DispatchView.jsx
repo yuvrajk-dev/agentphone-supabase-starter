@@ -33,11 +33,11 @@ export default function DispatchView({ onDispatch, onViewLogs }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-[22px] font-bold leading-tight text-white md:text-[28px]">
-            Live Dispatch
+            Launch Real Call / SMS
           </h1>
           <p className="mt-1 text-[13px] text-white/55">
-            Trigger real outbound calls or SMS via AgentPhone. Protected by{' '}
-            <span className="font-mono text-white/80">DEMO_PIN</span> + 5-attempt IP lockout.
+            Have the Demo PIN? Enter any US/Canada <span className="font-mono text-white/80">+1</span>{' '}
+            number below to make your AgentPhone agent place a real call or SMS right now.
           </p>
         </div>
 

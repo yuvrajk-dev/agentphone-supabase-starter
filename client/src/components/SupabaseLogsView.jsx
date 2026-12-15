@@ -28,6 +28,7 @@ export default function SupabaseLogsView({
   onToggleAutoRefresh,
   onRefresh,
   onGoToSimulator,
+  onGoToDispatch,
 }) {
   const [channelFilter, setChannelFilter] = useState('all');
   const [search, setSearch] = useState('');
@@ -84,7 +85,23 @@ export default function SupabaseLogsView({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onGoToSimulator}
+            className="rounded-[10px] border border-white/[0.08] bg-[#262626cc] px-3 py-1.5 text-xs font-medium text-white/85 transition hover:bg-white/[0.08] hover:text-white"
+          >
+            Simulate ($0)
+          </button>
+
+          <button
+            type="button"
+            onClick={onGoToDispatch}
+            className="rounded-[10px] bg-[#26b65a] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#2cc965]"
+          >
+            Launch Live Call (PIN)
+          </button>
+
           <button
             type="button"
             onClick={onToggleAutoRefresh}
@@ -173,16 +190,26 @@ export default function SupabaseLogsView({
           {filteredLogs.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
               <p className="text-sm font-semibold text-white">No records in Supabase yet</p>
-              <p className="mt-1 text-xs text-white/55">
-                Run a free signed test in the Webhook Simulator to populate this table.
+              <p className="mt-1 max-w-md text-xs text-white/55">
+                Test HMAC webhook logging for free, or enter your Demo PIN to make your AgentPhone
+                agent place a real call or SMS.
               </p>
-              <button
-                type="button"
-                onClick={onGoToSimulator}
-                className="mt-4 rounded-[10px] bg-[#26b65a] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#2cc965]"
-              >
-                Open Webhook Simulator →
-              </button>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={onGoToSimulator}
+                  className="rounded-[10px] border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-medium text-white transition hover:bg-white/[0.1]"
+                >
+                  Test Webhook Simulator ($0)
+                </button>
+                <button
+                  type="button"
+                  onClick={onGoToDispatch}
+                  className="rounded-[10px] bg-[#26b65a] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#2cc965]"
+                >
+                  Launch Real Call (Have PIN) →
+                </button>
+              </div>
             </div>
           ) : (
             <div className="overflow-x-auto">

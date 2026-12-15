@@ -109,6 +109,7 @@ export default function App() {
                 onToggleAutoRefresh={() => setAutoRefresh((prev) => !prev)}
                 onRefresh={loadLogs}
                 onGoToSimulator={() => setActiveTab('simulator')}
+                onGoToDispatch={() => setActiveTab('dispatch')}
               />
             )}
 
