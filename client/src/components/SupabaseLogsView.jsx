@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import InfoTip from './InfoTip.jsx';
 
 const STATUS_BADGE = {
   completed: 'bg-[#26b65a]/15 text-[#4ade80] ring-[#26b65a]/25',
@@ -61,6 +62,7 @@ export default function SupabaseLogsView({
       label: 'HMAC Verified',
       value: logs.filter((l) => l.hmac_verified).length,
       unit: 'signed',
+      tip: 'Proves each incoming message genuinely came from AgentPhone using a secret cryptographic seal—never forged.',
     },
     {
       label: 'Voice Calls',
@@ -139,10 +141,11 @@ export default function SupabaseLogsView({
         {stats.map((stat) => (
           <div
             key={stat.label}
-            className="relative h-[124px] overflow-hidden rounded-[18px] border border-white/[0.04] bg-[#262626cc] backdrop-blur-[2px] transition-colors duration-150 hover:border-white/[0.08] hover:bg-[#2c2c2ccc] md:h-[136px]"
+            className="relative h-[124px] rounded-[18px] border border-white/[0.04] bg-[#262626cc] backdrop-blur-[2px] transition-colors duration-150 hover:border-white/[0.08] hover:bg-[#2c2c2ccc] md:h-[136px]"
           >
-            <p className="absolute left-5 top-5 text-[13.5px] font-medium leading-[1.3] text-white/85 md:text-[15px]">
-              {stat.label}
+            <p className="absolute left-5 top-5 flex items-center gap-1.5 text-[13.5px] font-medium leading-[1.3] text-white/85 md:text-[15px]">
+              <span>{stat.label}</span>
+              {stat.tip && <InfoTip align="left" text={stat.tip} />}
             </p>
             <div className="absolute bottom-5 left-5 flex items-end gap-2">
               <span className="text-[26px] font-bold leading-none tracking-[-0.64px] tabular-nums text-white md:text-[30px]">

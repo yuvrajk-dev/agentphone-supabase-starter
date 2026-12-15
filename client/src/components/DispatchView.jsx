@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import InfoTip from './InfoTip.jsx';
 
 export default function DispatchView({ onDispatch, onViewLogs }) {
   const [mode, setMode] = useState('call');
@@ -75,8 +76,12 @@ export default function DispatchView({ onDispatch, onViewLogs }) {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-white/70">
-              Recipient Phone Number (E.164)
+            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-white/70">
+              <span>Recipient Phone Number (E.164)</span>
+              <InfoTip
+                align="left"
+                text="E.164 is the international phone format starting with + and country code, e.g. +14155550199."
+              />
             </label>
             <input
               type="text"
@@ -113,8 +118,14 @@ export default function DispatchView({ onDispatch, onViewLogs }) {
           )}
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-white/70">
-              Demo PIN (server-side <span className="font-mono">x-demo-pin</span>)
+            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-white/70">
+              <span>
+                Demo PIN (server-side <span className="font-mono">x-demo-pin</span>)
+              </span>
+              <InfoTip
+                align="left"
+                text="A private passcode stored on your backend so strangers online cannot spend your call credits."
+              />
             </label>
             <input
               type="password"

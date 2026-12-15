@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import InfoTip from './InfoTip.jsx';
 
 const CHANNEL_EVENTS = {
   call: {
@@ -153,9 +154,19 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3.5">
             <div>
-              <h2 className="text-sm font-semibold text-white">1. Choose Channel</h2>
+              <h2 className="flex items-center gap-1.5 text-sm font-semibold text-white">
+                <span>1. Choose Channel</span>
+                <InfoTip
+                  align="left"
+                  items={[
+                    { label: 'Voice Call', desc: 'AI phone call events' },
+                    { label: 'Text / Messaging', desc: 'SMS, iMessage & WhatsApp events' },
+                    { label: 'System', desc: 'Account notices (e.g. number released)' },
+                  ]}
+                />
+              </h2>
               <p className="mt-0.5 text-xs text-white/50">
-                Select Call, Text, or System to see its webhook events.
+                Select Voice Call, Text / Messaging, or System to filter events.
               </p>
             </div>
 
@@ -165,11 +176,10 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
                   key={key}
                   type="button"
                   onClick={() => handleSelectChannel(key)}
-                  className={`rounded-[7px] px-3 py-1 text-xs font-medium transition ${
-                    channel === key
-                      ? 'bg-[#2a2a2a] text-white'
-                      : 'text-white/60 hover:text-white'
-                  }`}
+                  className={`rounded-[7px] px-3 py-1 text-xs font-medium transition ${channel === key
+                    ? 'bg-[#2a2a2a] text-white'
+                    : 'text-white/60 hover:text-white'
+                    }`}
                 >
                   {cfg.label}
                 </button>
@@ -189,11 +199,10 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
                     key={opt.id}
                     type="button"
                     onClick={() => setEventType(opt.id)}
-                    className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                      selected
-                        ? 'bg-[#26b65a] text-white'
-                        : 'border border-white/[0.08] bg-[#151515] text-white/70 hover:border-white/20 hover:text-white'
-                    }`}
+                    className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${selected
+                      ? 'bg-[#26b65a] text-white'
+                      : 'border border-white/[0.08] bg-[#151515] text-white/70 hover:border-white/20 hover:text-white'
+                      }`}
                   >
                     {opt.label}
                   </button>
@@ -203,8 +212,12 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-white/70">
-              Simulated Counterparty Number (E.164)
+            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-white/70">
+              <span>Simulated Counterparty Number (E.164)</span>
+              <InfoTip
+                align="left"
+                text="E.164 is the international phone format starting with + and country code, e.g. +14155550199."
+              />
             </label>
             <input
               type="text"

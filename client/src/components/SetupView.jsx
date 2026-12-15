@@ -1,3 +1,5 @@
+import InfoTip from './InfoTip.jsx';
+
 export default function SetupView({ health }) {
   const cfg = health?.configured || {};
 
@@ -5,6 +7,7 @@ export default function SetupView({ health }) {
     {
       title: 'Supabase table created (public.agent_logs)',
       desc: 'RLS enabled; Express connects using sb_secret_... key.',
+      tip: 'Row Level Security blocks browser visitors from accessing your database; only your Express server has the secret key.',
       done: Boolean(health?.supabaseConnected),
     },
     {
@@ -15,6 +18,7 @@ export default function SetupView({ health }) {
     {
       title: 'HMAC-SHA256 webhook verifier mounted before express.json()',
       desc: 'POST /api/agentphone-webhook validates timestamp ≤ 5 min + raw body signature.',
+      tip: 'Reads the exact raw request bytes first because even adding one extra space would break the HMAC signature check.',
       done: Boolean(cfg.webhookSecret),
     },
     {
@@ -71,7 +75,10 @@ export default function SetupView({ health }) {
                   {step.done ? '✓' : '•'}
                 </span>
                 <div>
-                  <p className="text-xs font-medium text-white">{step.title}</p>
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-white">
+                    <span>{step.title}</span>
+                    {step.tip && <InfoTip text={step.tip} />}
+                  </p>
                   <p className="mt-0.5 text-[11px] text-white/55">{step.desc}</p>
                 </div>
               </div>
