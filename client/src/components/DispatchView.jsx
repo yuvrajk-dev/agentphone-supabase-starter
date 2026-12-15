@@ -102,16 +102,24 @@ export default function DispatchView({ onDispatch, onViewLogs }) {
           </div>
 
           {mode === 'call' && (
-            <label className="flex cursor-pointer items-center gap-2.5 rounded-[10px] bg-[#151515] px-3 py-2.5 text-xs text-white/80">
-              <input
-                type="checkbox"
-                checked={autoFollowupSms}
-                onChange={(e) => setAutoFollowupSms(e.target.checked)}
-                className="h-3.5 w-3.5 accent-[#26b65a]"
+            <div className="flex items-center justify-between gap-2.5 rounded-[10px] bg-[#151515] px-3 py-2.5 text-xs text-white/80">
+              <label className="flex flex-1 cursor-pointer items-center gap-2.5">
+                <input
+                  type="checkbox"
+                  checked={autoFollowupSms}
+                  onChange={(e) => setAutoFollowupSms(e.target.checked)}
+                  className="h-3.5 w-3.5 shrink-0 accent-[#26b65a]"
+                />
+                <span>
+                  Auto-send confirmation SMS via <span className="font-mono">/v1/messages</span>{' '}
+                  when call ends
+                </span>
+              </label>
+              <InfoTip
+                align="right"
+                text="When the call finishes, automatically texts the caller a short AI wrap-up summary (requires outbound SMS / 10DLC enabled on your AgentPhone number)."
               />
-              Auto-send confirmation SMS via <span className="font-mono">/v1/messages</span> when
-              call ends
-            </label>
+            </div>
           )}
 
           <div>
