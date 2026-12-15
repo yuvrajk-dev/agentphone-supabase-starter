@@ -343,7 +343,7 @@ export function buildTimedSimulationSequence({
     return {
       scenarioId: scenario.id,
       initialRow: {
-        call_id: `msg_sim_${idSuffix}`,
+        call_id: `conv_sim_${idSuffix}`,
         channel: 'sms',
         direction: 'outbound',
         to_number: cleanNumber,
@@ -359,6 +359,7 @@ export function buildTimedSimulationSequence({
           conversationId: `conv_sim_${idSuffix}`,
           to: cleanNumber,
           status: 'sent',
+          _timeline: [{ event: 'dispatch.sms', status: 'sent', at: new Date().toISOString() }],
         },
       },
       steps: [
@@ -389,6 +390,7 @@ export function buildTimedSimulationSequence({
         callId: `call_sim_${idSuffix}`,
         toNumber: cleanNumber,
         status: 'queued',
+        _timeline: [{ event: 'dispatch.call', status: 'queued', at: new Date().toISOString() }],
       },
     },
     steps: [

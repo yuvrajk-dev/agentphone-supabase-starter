@@ -83,7 +83,12 @@ router.post('/', async (req, res) => {
       const { data: row, error } = await supabase
         .from('agent_logs')
         .insert({
-          call_id: apiRes.data.id || apiRes.data.messageId || null,
+          call_id:
+            apiRes.data.conversationId ||
+            apiRes.data.conversation_id ||
+            apiRes.data.id ||
+            apiRes.data.messageId ||
+            null,
           channel: 'sms',
           direction: 'outbound',
           to_number: cleanNumber,
@@ -93,7 +98,16 @@ router.post('/', async (req, res) => {
           hmac_verified: false,
           summary: `Outbound SMS sent: ${cleanObjective.slice(0, 120)}`,
           transcript: [{ role: 'agent', content: cleanObjective }],
-          raw_payload: apiRes.data,
+          raw_payload: {
+            ...apiRes.data,
+            _timeline: [
+              {
+                event: 'dispatch.sms',
+                status: apiRes.data.status || 'sent',
+                at: new Date().toISOString(),
+              },
+            ],
+          },
         })
         .select()
         .single();
@@ -141,7 +155,17 @@ router.post('/', async (req, res) => {
         status: apiRes.data.status || 'queued',
         hmac_verified: false,
         summary: 'Dialing recipient — waiting for call pickup...',
-        raw_payload: { ...apiRes.data, autoFollowupSms: Boolean(autoFollowupSms) },
+        raw_payload: {
+          ...apiRes.data,
+          autoFollowupSms: Boolean(autoFollowupSms),
+          _timeline: [
+            {
+              event: 'dispatch.call',
+              status: apiRes.data.status || 'queued',
+              at: new Date().toISOString(),
+            },
+          ],
+        },
       })
       .select()
       .single();

@@ -11,6 +11,8 @@ const DELIVERY_EVENT_STATUS = {
   'agent.message_failed': 'failed',
 };
 
+const MESSAGING_CHANNELS = ['sms', 'imessage', 'whatsapp', 'mms', 'rcs'];
+
 async function findLogByCallId(callId) {
   if (!callId) return null;
   const { data } = await supabase
@@ -21,6 +23,55 @@ async function findLogByCallId(callId) {
     .limit(1)
     .maybeSingle();
   return data || null;
+}
+
+async function findMessagingLog(data, phoneNumber) {
+  const byConv = await findLogByCallId(data?.conversationId);
+  if (byConv) return byConv;
+
+  const byMsg = await findLogByCallId(data?.messageId);
+  if (byMsg) return byMsg;
+
+  if (!phoneNumber) return null;
+  const { data: byPhone } = await supabase
+    .from('agent_logs')
+    .select('*')
+    .in('channel', MESSAGING_CHANNELS)
+    .eq('to_number', phoneNumber)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return byPhone || null;
+}
+
+function appendEventTimeline(existing, event, status, payload, extraFields = {}) {
+  const base = Array.isArray(existing?.raw_payload?._timeline)
+    ? [...existing.raw_payload._timeline]
+    : existing
+      ? [{ event: existing.event_type, status: existing.status, at: existing.created_at }]
+      : [];
+
+  base.push({
+    event,
+    status,
+    at: payload?.timestamp || new Date().toISOString(),
+  });
+
+  return { ...payload, ...extraFields, _timeline: base };
+}
+
+function mergeTranscript(existingTranscript, incomingTurns) {
+  const combined = [
+    ...(Array.isArray(existingTranscript) ? existingTranscript : []),
+    ...(Array.isArray(incomingTurns) ? incomingTurns : []),
+  ];
+  const deduped = [];
+  for (const turn of combined) {
+    const prev = deduped[deduped.length - 1];
+    if (prev && prev.role === turn.role && prev.content === turn.content) continue;
+    deduped.push(turn);
+  }
+  return deduped.length > 0 ? deduped : null;
 }
 
 function mapRecentHistory(recentHistory) {
@@ -34,7 +85,8 @@ function mapRecentHistory(recentHistory) {
 async function handleDeliveryStatusEvent(event, channel, data, payload) {
   const nextStatus = DELIVERY_EVENT_STATUS[event];
   const messageId = data.messageId || null;
-  const existing = await findLogByCallId(messageId);
+  const recipientNumber = data.to || data.from || null;
+  const existing = await findMessagingLog(data, recipientNumber);
 
   // Per AgentPhone docs: reports can arrive out of order and a later "failed" always wins.
   let resolvedStatus = nextStatus;
@@ -52,11 +104,12 @@ async function handleDeliveryStatusEvent(event, channel, data, payload) {
     const { error } = await supabase
       .from('agent_logs')
       .update({
+        call_id: data.conversationId || existing.call_id,
         event_type: event,
         status: resolvedStatus,
         hmac_verified: true,
         summary: failureNote || existing.summary,
-        raw_payload: payload,
+        raw_payload: appendEventTimeline(existing, event, resolvedStatus, payload),
       })
       .eq('id', existing.id);
     if (error) throw error;
@@ -64,15 +117,15 @@ async function handleDeliveryStatusEvent(event, channel, data, payload) {
   }
 
   const { error } = await supabase.from('agent_logs').insert({
-    call_id: messageId || data.conversationId || null,
+    call_id: data.conversationId || messageId || null,
     channel,
     direction: 'outbound',
-    to_number: data.to || data.from || null,
+    to_number: recipientNumber,
     event_type: event,
     status: resolvedStatus,
     hmac_verified: true,
     summary: failureNote || `Outbound ${channel} ${resolvedStatus}`,
-    raw_payload: payload,
+    raw_payload: appendEventTimeline(null, event, resolvedStatus, payload),
   });
   if (error) throw error;
   return { action: `inserted_${resolvedStatus}`, messageId };
@@ -95,9 +148,13 @@ async function handleAgentPhoneEvent(payload) {
       if (existing.status === 'completed') {
         return { action: 'ignored_late_call_started', callId };
       }
-      const nextPayload = existing.raw_payload?.autoFollowupSms
-        ? { ...payload, autoFollowupSms: true }
-        : payload;
+      const nextPayload = appendEventTimeline(
+        existing,
+        event,
+        'in_progress',
+        payload,
+        existing.raw_payload?.autoFollowupSms ? { autoFollowupSms: true } : {}
+      );
       const { error } = await supabase
         .from('agent_logs')
         .update({
@@ -123,7 +180,7 @@ async function handleAgentPhoneEvent(payload) {
       status: 'in_progress',
       hmac_verified: true,
       summary: startSummary,
-      raw_payload: payload,
+      raw_payload: appendEventTimeline(null, event, 'in_progress', payload),
     });
     if (error) throw error;
     return { action: 'inserted_in_progress', callId };
@@ -154,7 +211,7 @@ async function handleAgentPhoneEvent(payload) {
           summary,
           transcript,
           followup_sms_sent: followupSent || existing.followup_sms_sent,
-          raw_payload: payload,
+          raw_payload: appendEventTimeline(existing, event, status, payload),
         })
         .eq('id', existing.id);
       if (error) throw error;
@@ -173,7 +230,7 @@ async function handleAgentPhoneEvent(payload) {
       summary,
       transcript,
       followup_sms_sent: followupSent,
-      raw_payload: payload,
+      raw_payload: appendEventTimeline(null, event, status, payload),
     });
     if (error) throw error;
     return { action: 'inserted_call_ended', callId, followupSent };
@@ -184,17 +241,35 @@ async function handleAgentPhoneEvent(payload) {
   }
 
   if (event === 'agent.reaction') {
+    const sender = data.fromNumber || data.from || null;
+    const existing = await findMessagingLog(data, sender);
+    const reactionSummary = `Reaction "${data.reactionType || 'tapback'}" to message`;
+    if (existing) {
+      const { error } = await supabase
+        .from('agent_logs')
+        .update({
+          event_type: event,
+          status: 'received',
+          hmac_verified: true,
+          summary: reactionSummary,
+          raw_payload: appendEventTimeline(existing, event, 'received', payload),
+        })
+        .eq('id', existing.id);
+      if (error) throw error;
+      return { action: 'updated_reaction', event };
+    }
+
     const { error } = await supabase.from('agent_logs').insert({
-      call_id: data.messageId || data.conversationId || null,
+      call_id: data.conversationId || data.messageId || null,
       channel,
       direction: data.direction || 'inbound',
-      to_number: data.fromNumber || data.from || null,
+      to_number: sender,
       objective: data.messageBody || null,
       event_type: event,
       status: 'received',
       hmac_verified: true,
-      summary: `Reaction "${data.reactionType || 'tapback'}" to message`,
-      raw_payload: payload,
+      summary: reactionSummary,
+      raw_payload: appendEventTimeline(null, event, 'received', payload),
     });
     if (error) throw error;
     return { action: 'inserted_reaction', event };
@@ -212,7 +287,7 @@ async function handleAgentPhoneEvent(payload) {
       status: 'received',
       hmac_verified: true,
       summary: `Contact shared: ${contactName}`,
-      raw_payload: payload,
+      raw_payload: appendEventTimeline(null, event, 'received', payload),
     });
     if (error) throw error;
     return { action: 'inserted_contact_shared', event };
@@ -228,7 +303,7 @@ async function handleAgentPhoneEvent(payload) {
       status: 'released',
       hmac_verified: true,
       summary: `Number ${data.phoneNumber || ''} released (${data.reason || 'expired'})`.trim(),
-      raw_payload: payload,
+      raw_payload: appendEventTimeline(null, event, 'released', payload),
     });
     if (error) throw error;
     return { action: 'inserted_number_released', event };
@@ -237,25 +312,46 @@ async function handleAgentPhoneEvent(payload) {
   // Default: agent.message (SMS, MMS, iMessage, RCS, WhatsApp, or voice turn)
   const messageText = data.message || data.body || data.text || data.transcript || null;
   const history = mapRecentHistory(payload?.recentHistory);
-  const transcriptTurn = messageText
-    ? [
-        ...(history || []),
-        { role: data.direction === 'outbound' ? 'agent' : 'user', content: messageText },
-      ]
-    : history;
+  const newTurn = messageText
+    ? [{ role: data.direction === 'outbound' ? 'agent' : 'user', content: messageText }]
+    : [];
+  const transcriptTurn = mergeTranscript(history, newTurn);
+  const counterparty = data.direction === 'outbound' ? data.to || data.from : data.from || data.to;
+  const summaryText = messageText ? `${channel.toUpperCase()}: ${messageText.slice(0, 140)}` : event;
+
+  if (channel !== 'voice') {
+    const existing = await findMessagingLog(data, counterparty);
+    if (existing) {
+      const mergedTranscript = mergeTranscript(existing.transcript, transcriptTurn);
+      const { error } = await supabase
+        .from('agent_logs')
+        .update({
+          call_id: data.conversationId || existing.call_id,
+          event_type: event,
+          status: 'received',
+          hmac_verified: true,
+          summary: summaryText,
+          transcript: mergedTranscript,
+          raw_payload: appendEventTimeline(existing, event, 'received', payload),
+        })
+        .eq('id', existing.id);
+      if (error) throw error;
+      return { action: 'updated_message_thread', event };
+    }
+  }
 
   const { error } = await supabase.from('agent_logs').insert({
     call_id: callId || data.conversationId || data.messageId || data.id || null,
     channel,
     direction: data.direction || 'inbound',
-    to_number: data.from || data.to || null,
+    to_number: counterparty || null,
     objective: messageText,
     event_type: event,
     status: 'received',
     hmac_verified: true,
-    summary: messageText ? `${channel.toUpperCase()}: ${messageText.slice(0, 140)}` : event,
+    summary: summaryText,
     transcript: transcriptTurn,
-    raw_payload: payload,
+    raw_payload: appendEventTimeline(null, event, 'received', payload),
   });
   if (error) throw error;
 

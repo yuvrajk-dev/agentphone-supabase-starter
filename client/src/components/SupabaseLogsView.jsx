@@ -39,19 +39,25 @@ function getLifecycleStages(log) {
   if (
     log.direction === 'outbound' &&
     MESSAGING_CHANNELS.has(log.channel) &&
-    ['queued', 'sent', 'delivered', 'read', 'failed'].includes(log.status)
+    ['queued', 'sent', 'delivered', 'read', 'received', 'failed'].includes(log.status)
   ) {
     const status = log.status;
-    const activeIdx =
-      status === 'read' ? 3 : status === 'delivered' ? 2 : status === 'failed' ? 1 : 1;
     const failed = status === 'failed';
-    const labels = ['Sent', 'Delivered', failed ? 'Failed' : 'Read'];
+    const activeIdx =
+      status === 'received'
+        ? 4
+        : status === 'read'
+          ? 3
+          : status === 'delivered'
+            ? 2
+            : 1;
+    const labels = ['Sent', failed ? 'Failed' : 'Delivered', 'Read', 'Replied'];
     return labels.map((label, idx) => ({
       label,
       state:
         failed && idx === 1
           ? 'failed'
-          : failed && idx === 2
+          : failed && idx > 1
             ? 'pending'
             : idx < activeIdx
               ? 'done'
@@ -109,6 +115,9 @@ export default function SupabaseLogsView({
   const activeLog =
     filteredLogs.find((r) => r.id === selectedId) || filteredLogs[0] || null;
   const lifecycleStages = getLifecycleStages(activeLog);
+  const eventTimeline = Array.isArray(activeLog?.raw_payload?._timeline)
+    ? activeLog.raw_payload._timeline
+    : [];
 
   const stats = [
     { label: 'Total Events', value: logs.length, unit: 'rows' },
@@ -374,7 +383,11 @@ export default function SupabaseLogsView({
               </div>
 
               {lifecycleStages && (
-                <div className="grid grid-cols-3 gap-2 rounded-[12px] bg-[#151515] p-2.5">
+                <div
+                  className={`grid gap-1.5 rounded-[12px] bg-[#151515] p-2 ${
+                    lifecycleStages.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'
+                  }`}
+                >
                   {lifecycleStages.map((stage, idx) => {
                     const pillClass =
                       stage.state === 'done'
@@ -395,13 +408,37 @@ export default function SupabaseLogsView({
                     return (
                       <div
                         key={stage.label}
-                        className={`flex items-center justify-center gap-1.5 rounded-[8px] border px-2 py-1.5 text-[11px] font-medium ${pillClass}`}
+                        className={`flex items-center justify-center gap-1 rounded-[8px] border px-2 py-1.5 text-[11px] font-medium ${pillClass}`}
                       >
                         <span className="text-[10px]">{mark}</span>
                         <span>{stage.label}</span>
                       </div>
                     );
                   })}
+                </div>
+              )}
+
+              {eventTimeline.length > 0 && (
+                <div>
+                  <p className="mb-1.5 text-[11px] font-medium text-white/55">
+                    Live Event Updates ({eventTimeline.length})
+                  </p>
+                  <div className="space-y-1 rounded-[12px] bg-[#151515] p-2.5 font-mono text-[11px]">
+                    {eventTimeline.map((item, idx) => (
+                      <div
+                        key={`${item.event}-${idx}`}
+                        className="flex items-center justify-between gap-2 text-white/75"
+                      >
+                        <span className="truncate">
+                          <span className="text-[#4ade80]">✓</span> {item.event}
+                        </span>
+                        <span className="shrink-0 text-[10px] text-white/45">
+                          {item.status} ·{' '}
+                          {item.at ? new Date(item.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 
