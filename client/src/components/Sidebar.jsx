@@ -32,16 +32,16 @@ export default function Sidebar({
       }`}
     >
       {/* Logo */}
-      <div className={`flex items-center ${collapsed ? 'justify-center' : 'px-4'}`}>
+      <div className={`flex items-center overflow-hidden ${collapsed ? 'justify-center' : 'px-4'}`}>
         <button
           type="button"
           onClick={() => onSelectTab('logs')}
-          className="flex items-center transition-opacity hover:opacity-80"
+          className="flex shrink-0 items-center transition-opacity hover:opacity-80"
         >
           {collapsed ? (
-            <img src="/logo.png" alt="AgentPhone" className="h-9 w-9 object-contain" />
+            <img src="/logo.png" alt="AgentPhone" className="h-9 w-9 shrink-0 object-contain" />
           ) : (
-            <img src="/wordmark.png" alt="AgentPhone" className="h-8 object-contain" />
+            <img src="/wordmark.png" alt="AgentPhone" className="h-8 shrink-0 object-contain" />
           )}
         </button>
       </div>
@@ -57,7 +57,7 @@ export default function Sidebar({
       </button>
 
       {/* Main Nav */}
-      <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto">
+      <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto overflow-x-hidden">
         {NAV_ITEMS.map(({ id, label, Icon }) => {
           const isActive = activeTab === id;
           return (
@@ -75,7 +75,7 @@ export default function Sidebar({
               }`}
             >
               <Icon className="shrink-0" />
-              {!collapsed && <span className="truncate">{label}</span>}
+              {!collapsed && <span className="truncate whitespace-nowrap">{label}</span>}
             </button>
           );
         })}
@@ -103,7 +103,7 @@ export default function Sidebar({
           }`}
         >
           <BookIcon className="shrink-0" />
-          {!collapsed && <span className="truncate">Integration Guide</span>}
+          {!collapsed && <span className="truncate whitespace-nowrap">Integration Guide</span>}
         </button>
 
         <a
@@ -119,7 +119,7 @@ export default function Sidebar({
             <ExternalIcon className="shrink-0" />
           ) : (
             <>
-              <span>Documentation</span>
+              <span className="truncate whitespace-nowrap">Documentation</span>
               <ExternalIcon className="shrink-0 text-white/40" />
             </>
           )}
@@ -138,7 +138,7 @@ export default function Sidebar({
             <span className="font-mono text-[11px] font-semibold">GH</span>
           ) : (
             <>
-              <span>GitHub Repo</span>
+              <span className="truncate whitespace-nowrap">GitHub Repo</span>
               <ExternalIcon className="shrink-0 text-white/40" />
             </>
           )}
@@ -147,7 +147,7 @@ export default function Sidebar({
 
       {/* Bottom Status Card (mirrors AgentPhone Credits card) */}
       <div
-        className={`rounded-[14px] border transition-colors ${
+        className={`overflow-hidden whitespace-nowrap rounded-[14px] border transition-colors ${
           isReady
             ? 'border-[#26b65a]/25 bg-[#15281c]'
             : 'border-red-500/25 bg-red-500/10'
@@ -156,17 +156,17 @@ export default function Sidebar({
       >
         {collapsed ? (
           <span
-            className={`h-2.5 w-2.5 rounded-full ${isReady ? 'bg-[#26b65a]' : 'bg-red-400'}`}
+            className={`h-2.5 w-2.5 shrink-0 rounded-full ${isReady ? 'bg-[#26b65a]' : 'bg-red-400'}`}
           />
         ) : (
-          <div>
-            <p className="text-[11px] font-medium text-[#86efac]/80">Supabase Starter</p>
+          <div className="min-w-0">
+            <p className="truncate text-[11px] font-medium text-[#86efac]/80">Supabase Starter</p>
             <div className="mt-1 flex items-center gap-2">
               <span
-                className={`h-2 w-2 rounded-full ${isReady ? 'bg-[#26b65a]' : 'bg-red-400'}`}
+                className={`h-2 w-2 shrink-0 rounded-full ${isReady ? 'bg-[#26b65a]' : 'bg-red-400'}`}
               />
               <span
-                className={`text-sm font-bold ${isReady ? 'text-[#4ade80]' : 'text-red-300'}`}
+                className={`truncate text-sm font-bold ${isReady ? 'text-[#4ade80]' : 'text-red-300'}`}
               >
                 {isReady
                   ? 'Connected'
