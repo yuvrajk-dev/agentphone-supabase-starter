@@ -1,0 +1,40 @@
+import express from 'express';
+import { SUPABASE_KEY, supabase } from '../lib/supabase.js';
+
+const router = express.Router();
+
+router.get('/', async (_req, res) => {
+  try {
+    const { error } = await supabase
+      .from('agent_logs')
+      .select('id', { count: 'exact', head: true });
+
+    if (error) {
+      return res.status(500).json({
+        ok: false,
+        supabaseConnected: false,
+        error: error.message,
+      });
+    }
+
+    return res.json({
+      ok: true,
+      supabaseConnected: true,
+      configured: {
+        supabase: Boolean(process.env.SUPABASE_URL && SUPABASE_KEY),
+        agentphoneApi: Boolean(process.env.AGENTPHONE_API_KEY),
+        agentId: Boolean(process.env.AGENTPHONE_AGENT_ID),
+        numberId: Boolean(process.env.AGENTPHONE_NUMBER_ID),
+        webhookSecret: Boolean(process.env.AGENTPHONE_WEBHOOK_SECRET),
+      },
+    });
+  } catch (err) {
+    return res.status(500).json({
+      ok: false,
+      supabaseConnected: false,
+      error: err.message || 'Health check failed',
+    });
+  }
+});
+
+export default router;
