@@ -88,6 +88,8 @@ async function handleAgentPhoneEvent(payload) {
   const callId = data.callId || data.call_id || null;
 
   if (event === 'agent.call_started') {
+    const startSummary = 'Call connected — conversation in progress...';
+    const startObjective = payload?.objective || data.objective || null;
     const existing = await findLogByCallId(callId);
     if (existing) {
       const { error } = await supabase
@@ -95,6 +97,8 @@ async function handleAgentPhoneEvent(payload) {
         .update({
           event_type: event,
           status: 'in_progress',
+          objective: startObjective || existing.objective,
+          summary: existing.summary || startSummary,
           hmac_verified: true,
           raw_payload: payload,
         })
@@ -108,9 +112,11 @@ async function handleAgentPhoneEvent(payload) {
       channel,
       direction: data.direction || 'inbound',
       to_number: data.to || data.from || null,
+      objective: startObjective,
       event_type: event,
       status: 'in_progress',
       hmac_verified: true,
+      summary: startSummary,
       raw_payload: payload,
     });
     if (error) throw error;

@@ -123,6 +123,7 @@ export function buildSimulatedPayload({
           channel: 'voice',
           timestamp: now,
           agentId: agt,
+          objective: cleanObjective,
           data: {
             callId: `call_sim_${idSuffix}`,
             numberId: num,
