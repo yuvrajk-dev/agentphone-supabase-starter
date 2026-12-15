@@ -315,6 +315,11 @@ export function buildTimedSimulationSequence({
 } = {}) {
   const scenario = nextScenario();
   const idSuffix = crypto.randomBytes(4).toString('hex');
+  const cleanNumber = toNumber && toNumber !== '+14155550199' ? toNumber : scenario.defaultNumber;
+  const cleanObjective =
+    objective && objective !== 'Confirm tomorrow 4 PM product walkthrough'
+      ? objective
+      : scenario.objective;
   const baseArgs = { mode, toNumber, objective, agentId, numberId, scenario, idSuffix };
 
   if (mode === 'sms') {
@@ -328,9 +333,7 @@ export function buildTimedSimulationSequence({
     reply.payload.data.messageId = `msg_sim_${idSuffix}_reply`;
     reply.payload.recentHistory = [
       {
-        content: objective && objective !== 'Confirm tomorrow 4 PM product walkthrough'
-          ? objective
-          : scenario.objective,
+        content: cleanObjective,
         direction: 'outbound',
         channel: 'sms',
         at: delivered.payload.timestamp,
@@ -339,10 +342,29 @@ export function buildTimedSimulationSequence({
 
     return {
       scenarioId: scenario.id,
+      initialRow: {
+        call_id: `msg_sim_${idSuffix}`,
+        channel: 'sms',
+        direction: 'outbound',
+        to_number: cleanNumber,
+        objective: cleanObjective,
+        event_type: 'dispatch.sms',
+        status: 'sent',
+        hmac_verified: false,
+        summary: `Outbound SMS sent: ${cleanObjective.slice(0, 120)}`,
+        transcript: [{ role: 'agent', content: cleanObjective }],
+        raw_payload: {
+          simulated: true,
+          id: `msg_sim_${idSuffix}`,
+          conversationId: `conv_sim_${idSuffix}`,
+          to: cleanNumber,
+          status: 'sent',
+        },
+      },
       steps: [
-        { delayMs: 0, label: 'Text delivered', payload: delivered.payload },
-        { delayMs: 3000, label: 'Text read by recipient', payload: read.payload },
-        { delayMs: 6000, label: 'Customer reply received', payload: reply.payload },
+        { delayMs: 2000, label: 'Text delivered', payload: delivered.payload },
+        { delayMs: 4000, label: 'Text read by recipient', payload: read.payload },
+        { delayMs: 6500, label: 'Customer reply received', payload: reply.payload },
       ],
     };
   }
@@ -352,9 +374,26 @@ export function buildTimedSimulationSequence({
 
   return {
     scenarioId: scenario.id,
+    initialRow: {
+      call_id: `call_sim_${idSuffix}`,
+      channel: 'voice',
+      direction: 'outbound',
+      to_number: cleanNumber,
+      objective: cleanObjective,
+      event_type: 'dispatch.call',
+      status: 'queued',
+      hmac_verified: false,
+      summary: 'Dialing recipient — waiting for call pickup...',
+      raw_payload: {
+        simulated: true,
+        callId: `call_sim_${idSuffix}`,
+        toNumber: cleanNumber,
+        status: 'queued',
+      },
+    },
     steps: [
-      { delayMs: 0, label: 'Call connected (in_progress)', payload: started.payload },
-      { delayMs: 4000, label: 'Call ended & transcript logged', payload: ended.payload },
+      { delayMs: 2500, label: 'Call connected (in_progress)', payload: started.payload },
+      { delayMs: 6000, label: 'Call ended & transcript logged', payload: ended.payload },
     ],
   };
 }

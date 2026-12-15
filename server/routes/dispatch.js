@@ -140,7 +140,7 @@ router.post('/', async (req, res) => {
         event_type: 'dispatch.call',
         status: apiRes.data.status || 'queued',
         hmac_verified: false,
-        summary: 'Call queued via AgentPhone — awaiting webhook callback.',
+        summary: 'Dialing recipient — waiting for call pickup...',
         raw_payload: { ...apiRes.data, autoFollowupSms: Boolean(autoFollowupSms) },
       })
       .select()

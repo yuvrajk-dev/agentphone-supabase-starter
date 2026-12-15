@@ -15,6 +15,55 @@ const STATUS_BADGE = {
   failed: 'bg-red-500/15 text-red-300 ring-red-500/25',
 };
 
+function getLifecycleStages(log) {
+  if (!log) return null;
+
+  if (log.channel === 'voice') {
+    const status = log.status || 'queued';
+    const activeIdx = status === 'completed' ? 3 : status === 'in_progress' ? 1 : 0;
+    const failed = status === 'failed';
+    const labels = ['Dialing', 'Connected', 'Transcript'];
+    return labels.map((label, idx) => ({
+      label,
+      state:
+        failed && idx >= activeIdx
+          ? 'failed'
+          : idx < activeIdx
+            ? 'done'
+            : idx === activeIdx
+              ? 'active'
+              : 'pending',
+    }));
+  }
+
+  if (
+    log.direction === 'outbound' &&
+    MESSAGING_CHANNELS.has(log.channel) &&
+    ['queued', 'sent', 'delivered', 'read', 'failed'].includes(log.status)
+  ) {
+    const status = log.status;
+    const activeIdx =
+      status === 'read' ? 3 : status === 'delivered' ? 2 : status === 'failed' ? 1 : 1;
+    const failed = status === 'failed';
+    const labels = ['Sent', 'Delivered', failed ? 'Failed' : 'Read'];
+    return labels.map((label, idx) => ({
+      label,
+      state:
+        failed && idx === 1
+          ? 'failed'
+          : failed && idx === 2
+            ? 'pending'
+            : idx < activeIdx
+              ? 'done'
+              : idx === activeIdx
+                ? 'active'
+                : 'pending',
+    }));
+  }
+
+  return null;
+}
+
 function formatDateTime(iso) {
   if (!iso) return '—';
   return new Date(iso).toLocaleString([], {
@@ -59,6 +108,7 @@ export default function SupabaseLogsView({
 
   const activeLog =
     filteredLogs.find((r) => r.id === selectedId) || filteredLogs[0] || null;
+  const lifecycleStages = getLifecycleStages(activeLog);
 
   const stats = [
     { label: 'Total Events', value: logs.length, unit: 'rows' },
@@ -322,6 +372,38 @@ export default function SupabaseLogsView({
                   </span>
                 </div>
               </div>
+
+              {lifecycleStages && (
+                <div className="grid grid-cols-3 gap-2 rounded-[12px] bg-[#151515] p-2.5">
+                  {lifecycleStages.map((stage, idx) => {
+                    const pillClass =
+                      stage.state === 'done'
+                        ? 'border-[#26b65a]/30 bg-[#15281c] text-[#4ade80]'
+                        : stage.state === 'active'
+                          ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
+                          : stage.state === 'failed'
+                            ? 'border-red-500/30 bg-red-500/10 text-red-300'
+                            : 'border-white/[0.06] bg-white/[0.02] text-white/40';
+                    const mark =
+                      stage.state === 'done'
+                        ? '✓'
+                        : stage.state === 'active'
+                          ? '●'
+                          : stage.state === 'failed'
+                            ? '✕'
+                            : `${idx + 1}`;
+                    return (
+                      <div
+                        key={stage.label}
+                        className={`flex items-center justify-center gap-1.5 rounded-[8px] border px-2 py-1.5 text-[11px] font-medium ${pillClass}`}
+                      >
+                        <span className="text-[10px]">{mark}</span>
+                        <span>{stage.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
 
               {activeLog.summary && (
                 <div>

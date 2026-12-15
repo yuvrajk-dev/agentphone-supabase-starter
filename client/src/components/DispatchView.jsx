@@ -11,17 +11,15 @@ export default function DispatchView({ onDispatch, onViewLogs }) {
   const [pin, setPin] = useState('');
 
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
 
   async function handleSubmit(e) {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    setResult(null);
     try {
-      const res = await onDispatch({ mode, toNumber, objective, autoFollowupSms, pin });
-      setResult(res);
+      await onDispatch({ mode, toNumber, objective, autoFollowupSms, pin });
+      onViewLogs();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -63,11 +61,10 @@ export default function DispatchView({ onDispatch, onViewLogs }) {
                   key={item.id}
                   type="button"
                   onClick={() => setMode(item.id)}
-                  className={`rounded-[7px] px-3 py-1 text-xs font-medium transition ${
-                    mode === item.id
-                      ? 'bg-[#2a2a2a] text-white'
-                      : 'text-white/60 hover:text-white'
-                  }`}
+                  className={`rounded-[7px] px-3 py-1 text-xs font-medium transition ${mode === item.id
+                    ? 'bg-[#2a2a2a] text-white'
+                    : 'text-white/60 hover:text-white'
+                    }`}
                 >
                   {item.label}
                 </button>
@@ -151,26 +148,6 @@ export default function DispatchView({ onDispatch, onViewLogs }) {
           {error && (
             <div className="rounded-[12px] border border-red-500/25 bg-red-500/10 px-3 py-2.5 text-xs text-red-300">
               {error}
-            </div>
-          )}
-
-          {result && (
-            <div className="space-y-2 rounded-[12px] border border-[#26b65a]/25 bg-[#15281c] p-3 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-[#4ade80]">
-                  Dispatched &amp; Logged to Supabase ✓
-                </span>
-                <button
-                  type="button"
-                  onClick={onViewLogs}
-                  className="font-medium text-white underline underline-offset-2 hover:text-[#4ade80]"
-                >
-                  Track Live in Logs →
-                </button>
-              </div>
-              <p className="font-mono text-[11px] text-white/70">
-                Record ID: {result.log?.id} · Status: {result.log?.status}
-              </p>
             </div>
           )}
         </form>

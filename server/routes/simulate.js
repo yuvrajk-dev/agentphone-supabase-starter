@@ -5,6 +5,7 @@ import {
 } from '../data/simulatorMocks.js';
 import { signWebhookPayload } from '../lib/hmac.js';
 import { createFixedWindowLimiter } from '../lib/rateLimit.js';
+import { formatSupabaseError, supabase } from '../lib/supabase.js';
 
 const router = express.Router();
 const simulateCooldown = createFixedWindowLimiter({
@@ -85,8 +86,8 @@ router.post('/', async (req, res) => {
       });
     }
 
-    // Default timed sequence replicating live AgentPhone call/SMS webhook progression
-    const { scenarioId, steps } = buildTimedSimulationSequence({
+    // Default timed sequence replicating all stages of a live AgentPhone call/SMS
+    const { scenarioId, initialRow, steps } = buildTimedSimulationSequence({
       mode: cleanMode,
       toNumber: cleanNumber,
       objective: cleanObjective,
@@ -94,13 +95,15 @@ router.post('/', async (req, res) => {
       numberId: process.env.AGENTPHONE_NUMBER_ID,
     });
 
-    const [firstStep, ...laterSteps] = steps;
-    const firstDelivery = await dispatchSignedWebhook(port, secret, firstStep.payload);
-    if (!firstDelivery.ok) {
-      return res.status(firstDelivery.status).json(firstDelivery.webhookData);
-    }
+    const { data: row, error } = await supabase
+      .from('agent_logs')
+      .insert(initialRow)
+      .select()
+      .single();
 
-    for (const step of laterSteps) {
+    if (error) throw error;
+
+    for (const step of steps) {
       setTimeout(() => {
         dispatchSignedWebhook(port, secret, step.payload).catch((err) => {
           console.error(`Delayed simulated webhook (${step.payload.event}) failed:`, err);
@@ -112,19 +115,18 @@ router.post('/', async (req, res) => {
       simulated: true,
       mode: cleanMode,
       scenarioId,
-      event: firstStep.payload.event,
-      signaturePreview: firstDelivery.signaturePreview,
-      webhookResponse: firstDelivery.webhookData,
-      timeline: steps.map((step, idx) => ({
+      event: initialRow.event_type,
+      log: row,
+      timeline: steps.map((step) => ({
         event: step.payload.event,
         label: step.label,
         delayMs: step.delayMs,
-        status: idx === 0 ? 'sent' : 'scheduled',
+        status: 'scheduled',
       })),
     });
   } catch (err) {
     console.error('POST /api/simulate-webhook error:', err);
-    return res.status(500).json({ error: err.message || 'Simulation failed' });
+    return res.status(500).json({ error: formatSupabaseError(err) });
   }
 });
 

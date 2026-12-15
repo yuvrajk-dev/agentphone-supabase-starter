@@ -92,15 +92,21 @@ async function handleAgentPhoneEvent(payload) {
     const startObjective = payload?.objective || data.objective || null;
     const existing = await findLogByCallId(callId);
     if (existing) {
+      if (existing.status === 'completed') {
+        return { action: 'ignored_late_call_started', callId };
+      }
+      const nextPayload = existing.raw_payload?.autoFollowupSms
+        ? { ...payload, autoFollowupSms: true }
+        : payload;
       const { error } = await supabase
         .from('agent_logs')
         .update({
           event_type: event,
           status: 'in_progress',
           objective: startObjective || existing.objective,
-          summary: existing.summary || startSummary,
+          summary: startSummary,
           hmac_verified: true,
-          raw_payload: payload,
+          raw_payload: nextPayload,
         })
         .eq('id', existing.id);
       if (error) throw error;
