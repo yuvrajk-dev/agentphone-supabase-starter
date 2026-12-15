@@ -31,7 +31,8 @@ Columns: `id`, `call_id`, `channel` (`voice|sms|...`), `direction` (`outbound|in
 | Method & Path | Purpose | Request / Response |
 | :--- | :--- | :--- |
 | `GET /api/health` | Server + Supabase + env readiness check | `{ ok, supabaseConnected, configured: { ... } }` |
-| `POST /api/agentphone-webhook` | AgentPhone webhook (`call_started`, `call_ended`, `message`) | Raw JSON + `X-Webhook-Signature-v2` & `X-Webhook-Timestamp` → `200 { received, hmacVerified }` |
+| `POST /api/agentphone-webhook` | AgentPhone webhook (all 9 call, messaging & system events) | Raw JSON + `X-Webhook-Signature` / `-v2` & `X-Webhook-Timestamp` → `200 { received, hmacVerified }` |
 | `GET /api/logs` | Fetch latest 50 rows from `agent_logs` | `{ logs: [...] }` |
+| `POST /api/logs/:id/sync` | Fallback sync of live voice call from AgentPhone REST API | `200 { synced, log }` |
 | `POST /api/dispatch` | Trigger live AgentPhone call/SMS (PIN-protected) | `{ mode: 'call'|'sms', toNumber, objective, autoFollowupSms }` + `x-demo-pin` → `201 { log, agentphone }` |
 | `POST /api/simulate-webhook` | Sign & fire sample event into `/api/agentphone-webhook` | `{ mode: 'call'|'sms', toNumber, objective }` → `200 { simulated, event, webhookResponse }` |
