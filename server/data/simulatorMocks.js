@@ -9,6 +9,7 @@ export const SIMULATOR_SCENARIOS = [
     defaultNumber: '+14155550199',
     objective: 'Confirm tomorrow 4 PM product walkthrough',
     outboundSms: 'Hi! Just confirming our product walkthrough tomorrow at 4:00 PM PT. Does that still work for you?',
+    agentSmsReply: 'Just sent the calendar invite for tomorrow at 4:00 PM PT. Talk soon!',
     durationSeconds: 48,
     callSuccessful: true,
     status: 'completed',
@@ -25,6 +26,7 @@ export const SIMULATOR_SCENARIOS = [
     defaultNumber: '+13125550142',
     objective: 'Confirm Friday 10:30 AM dental cleaning slot',
     outboundSms: 'Hello from BrightSmile Dental! Confirming your cleaning this Friday at 10:30 AM. Let us know if you need to reschedule.',
+    agentSmsReply: 'Monday at 9:00 AM is confirmed! Updated your BrightSmile Dental cleaning—safe travels!',
     durationSeconds: 64,
     callSuccessful: true,
     status: 'completed',
@@ -41,6 +43,7 @@ export const SIMULATOR_SCENARIOS = [
     defaultNumber: '+12125550188',
     objective: 'Notify customer about Order #4421 Thursday delivery',
     outboundSms: 'Hi! Quick update on Order #4421—it shipped today and arrives Thursday afternoon. Will someone be there to sign?',
+    agentSmsReply: 'Perfect, noted that reception will sign on Thursday. Have a great day!',
     durationSeconds: 41,
     callSuccessful: true,
     status: 'completed',
@@ -57,6 +60,7 @@ export const SIMULATOR_SCENARIOS = [
     defaultNumber: '+16505550133',
     objective: 'Confirm carrier arrival window for Dock 3',
     outboundSms: 'Hi dispatch, checking on Freight #882—is Dock 3 still confirmed for arrival tomorrow morning?',
+    agentSmsReply: 'Great, we have logged Dock 3 for 9:00–11:00 AM tomorrow. Thanks!',
     durationSeconds: 57,
     callSuccessful: true,
     status: 'completed',
@@ -73,6 +77,7 @@ export const SIMULATOR_SCENARIOS = [
     defaultNumber: '+12065550175',
     objective: 'Follow up on inbound enterprise pricing inquiry',
     outboundSms: 'Hi Jordan, just following up on your enterprise pricing inquiry—happy to share the link here if you prefer text.',
+    agentSmsReply: 'Sent our enterprise pricing link: agentphone.ai/pricing — happy to hop on a quick call anytime!',
     durationSeconds: 19,
     callSuccessful: false,
     status: 'completed',
@@ -351,6 +356,31 @@ export function buildTimedSimulationSequence({
       },
     ];
 
+    const agentClose = buildSimulatedPayload({ ...baseArgs, eventType: 'agent.message' });
+    agentClose.payload.data = {
+      ...agentClose.payload.data,
+      messageId: `msg_sim_${idSuffix}_close`,
+      from: '+19493925136',
+      to: cleanNumber,
+      message: scenario.agentSmsReply,
+      direction: 'outbound',
+    };
+    agentClose.payload.recentHistory = [
+      ...reply.payload.recentHistory,
+      {
+        content: scenario.smsBody,
+        direction: 'inbound',
+        channel: 'sms',
+        at: reply.payload.timestamp,
+      },
+    ];
+
+    const closeDelivered = buildSimulatedPayload({
+      ...baseArgs,
+      eventType: 'agent.message_delivered',
+    });
+    closeDelivered.payload.data.messageId = `msg_sim_${idSuffix}_close`;
+
     return {
       scenarioId: scenario.id,
       initialRow: {
@@ -376,7 +406,9 @@ export function buildTimedSimulationSequence({
       steps: [
         { delayMs: 2000, label: 'Text delivered', payload: delivered.payload },
         { delayMs: 4000, label: 'Text read by recipient', payload: read.payload },
-        { delayMs: 6500, label: 'Customer reply received', payload: reply.payload },
+        { delayMs: 6000, label: 'Customer reply received', payload: reply.payload },
+        { delayMs: 8000, label: 'Agent confirmation sent', payload: agentClose.payload },
+        { delayMs: 9500, label: 'Confirmation delivered', payload: closeDelivered.payload },
       ],
     };
   }
