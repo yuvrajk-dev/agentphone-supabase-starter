@@ -159,7 +159,7 @@ async function handleAgentPhoneEvent(payload) {
     const startObjective = payload?.objective || data.objective || null;
     const existing = await findLogByCallId(callId);
     if (existing) {
-      if (existing.status === 'completed') {
+      if (existing.status === 'completed' || existing.status === 'failed') {
         return { action: 'ignored_late_call_started', callId };
       }
       const nextPayload = appendEventTimeline(

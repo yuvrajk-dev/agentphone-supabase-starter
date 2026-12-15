@@ -147,10 +147,14 @@ export default function SupabaseLogsView({
     filteredLogs.find((r) => r.id === selectedId) || filteredLogs[0] || null;
   const lifecycleStages = getLifecycleStages(activeLog);
   const failureDetails = getFailureDetails(activeLog);
-  const displaySummary =
-    activeLog?.status === 'failed' && activeLog.summary === 'Call completed.'
-      ? null
-      : activeLog?.summary;
+  const rawSummary = activeLog?.summary || '';
+  const isRedundantFailureSummary =
+    activeLog?.status === 'failed' &&
+    Boolean(failureDetails) &&
+    (rawSummary === 'Call completed.' ||
+      rawSummary.startsWith('Call failed') ||
+      failureDetails.includes(rawSummary));
+  const displaySummary = isRedundantFailureSummary ? null : activeLog?.summary;
   const eventTimeline = Array.isArray(activeLog?.raw_payload?._timeline)
     ? activeLog.raw_payload._timeline
     : [];
@@ -484,7 +488,7 @@ export default function SupabaseLogsView({
                   <p className="mb-1.5 text-[11px] font-medium text-white/55">
                     Live Event Updates ({eventTimeline.length})
                   </p>
-                  <div className="space-y-1 rounded-[12px] bg-[#151515] p-2.5 font-mono text-[11px]">
+                  <div className="max-h-40 space-y-1 overflow-y-auto rounded-[12px] bg-[#151515] p-2.5 pr-1 font-mono text-[11px]">
                     {eventTimeline.map((item, idx) => (
                       <div
                         key={`${item.event}-${idx}`}

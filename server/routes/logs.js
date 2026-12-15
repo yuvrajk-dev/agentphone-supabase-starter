@@ -31,9 +31,14 @@ router.get('/', async (_req, res) => {
   }
 });
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 router.post('/:id/sync', async (req, res) => {
   try {
     const { id } = req.params;
+    if (!UUID_RE.test(String(id || ''))) {
+      return res.status(400).json({ error: 'Invalid log ID format.' });
+    }
     const { data: existing, error: fetchError } = await supabase
       .from('agent_logs')
       .select('*')
