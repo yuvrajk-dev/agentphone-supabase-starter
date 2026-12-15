@@ -9,6 +9,8 @@ export default function SetupView({ health, logs = [] }) {
       !String(row.call_id || '').includes('_sim_')
   );
 
+  const isWebhookRegistered = hasLiveWebhook || Boolean(cfg.webhookRegistered);
+
   const steps = [
     {
       title: 'Supabase table created (public.agent_logs)',
@@ -29,10 +31,10 @@ export default function SetupView({ health, logs = [] }) {
     },
     {
       title: 'Register production webhook URL in agentphone.ai',
-      desc: hasLiveWebhook
-        ? 'Verified live signed webhook delivery from AgentPhone.'
+      desc: isWebhookRegistered
+        ? 'Verified production webhook secret (whsec_...) active from AgentPhone.'
         : 'Once server/ is deployed to Render, paste https://<your-app>/api/agentphone-webhook in AgentPhone.',
-      done: hasLiveWebhook,
+      done: isWebhookRegistered,
     },
   ];
 

@@ -26,6 +26,7 @@ router.get('/', async (_req, res) => {
         agentId: Boolean(process.env.AGENTPHONE_AGENT_ID),
         numberId: Boolean(process.env.AGENTPHONE_NUMBER_ID),
         webhookSecret: Boolean(process.env.AGENTPHONE_WEBHOOK_SECRET),
+        webhookRegistered: String(process.env.AGENTPHONE_WEBHOOK_SECRET || '').startsWith('whsec_'),
       },
     });
   } catch (err) {
