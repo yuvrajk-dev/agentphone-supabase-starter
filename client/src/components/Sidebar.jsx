@@ -3,6 +3,7 @@ import {
   ChevronLeftIcon,
   DatabaseIcon,
   ExternalIcon,
+  GitHubIcon,
   PhoneCallIcon,
   WebhookIcon,
 } from './Icons.jsx';
@@ -31,31 +32,43 @@ export default function Sidebar({
         collapsed ? 'w-[76px]' : 'w-full md:w-64'
       }`}
     >
-      {/* Logo */}
-      <div className="flex h-9 w-full items-center overflow-hidden">
+      {/* Logo + Starter Identity */}
+      <div className="flex h-11 w-full items-center overflow-hidden">
         <button
           type="button"
           onClick={() => onSelectTab('logs')}
-          className="relative flex h-9 w-full items-center transition-opacity hover:opacity-80"
+          className="relative flex h-11 w-full items-center transition-opacity hover:opacity-85"
         >
           <img
             src="/logo.png"
-            alt="AgentPhone"
+            alt="AgentPhone Supabase Starter"
             className={`absolute left-1/2 h-9 w-9 -translate-x-1/2 object-contain transition-all duration-200 ${
               collapsed
                 ? 'scale-100 opacity-100 delay-100'
                 : 'pointer-events-none scale-90 opacity-0'
             }`}
           />
-          <img
-            src="/wordmark.png"
-            alt="AgentPhone"
-            className={`ml-3 h-7 w-auto max-w-none shrink-0 object-contain transition-all duration-200 ${
+          <div
+            className={`ml-3 flex flex-col items-start whitespace-nowrap transition-all duration-200 ${
               collapsed
                 ? 'pointer-events-none -translate-x-2 opacity-0'
                 : 'translate-x-0 opacity-100 delay-100'
             }`}
-          />
+          >
+            <div className="flex items-center gap-2">
+              <img
+                src="/wordmark.png"
+                alt="AgentPhone"
+                className="h-6 w-auto max-w-none shrink-0 object-contain"
+              />
+              <span className="rounded-[5px] bg-[#26b65a]/15 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-wider text-[#4ade80] ring-1 ring-inset ring-[#26b65a]/25">
+                Starter
+              </span>
+            </div>
+            <span className="mt-0.5 text-[10.5px] font-medium tracking-tight text-white/45">
+              Supabase + Express
+            </span>
+          </div>
         </button>
       </div>
 
@@ -146,7 +159,7 @@ export default function Sidebar({
           className="group flex h-10 w-full items-center justify-between overflow-hidden rounded-[12px] px-3.5 text-[13.5px] font-medium leading-tight text-white/65 transition-colors duration-150 hover:bg-white/[0.05] hover:text-white"
         >
           <span className="flex items-center gap-3 overflow-hidden">
-            <ExternalIcon className="shrink-0 text-white/45 group-hover:text-white/80" />
+            <ExternalIcon className="shrink-0" />
             <span
               className={`truncate whitespace-nowrap transition-all duration-200 ${
                 collapsed ? 'max-w-0 opacity-0' : 'max-w-[140px] opacity-100 delay-75'
@@ -165,9 +178,7 @@ export default function Sidebar({
           className="group flex h-10 w-full items-center justify-between overflow-hidden rounded-[12px] px-3.5 text-[13.5px] font-medium leading-tight text-white/65 transition-colors duration-150 hover:bg-white/[0.05] hover:text-white"
         >
           <span className="flex items-center gap-3 overflow-hidden">
-            <span className="flex h-[17px] w-[17px] shrink-0 items-center justify-center font-mono text-[10.5px] font-semibold text-white/55 group-hover:text-white">
-              GH
-            </span>
+            <GitHubIcon className="shrink-0" />
             <span
               className={`truncate whitespace-nowrap transition-all duration-200 ${
                 collapsed ? 'max-w-0 opacity-0' : 'max-w-[140px] opacity-100 delay-75'
