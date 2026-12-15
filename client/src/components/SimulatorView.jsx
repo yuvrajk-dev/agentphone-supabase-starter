@@ -1,15 +1,28 @@
 import { useEffect, useState } from 'react';
 
-const EVENT_OPTIONS = [
-  { id: 'agent.call_ended', label: 'Call ended', channel: 'voice' },
-  { id: 'agent.call_started', label: 'Call started', channel: 'voice' },
-  { id: 'agent.message', label: 'Text received', channel: 'sms' },
-  { id: 'agent.message_delivered', label: 'Message delivered', channel: 'sms' },
-  { id: 'agent.message_read', label: 'Message read', channel: 'whatsapp' },
-  { id: 'agent.message_failed', label: 'Message failed', channel: 'sms' },
-  { id: 'agent.reaction', label: 'Reaction received', channel: 'imessage' },
-  { id: 'agent.contact_shared', label: 'Contact shared', channel: 'imessage' },
-  { id: 'number.released', label: 'Number released', channel: 'system' },
+const EVENT_GROUPS = [
+  {
+    group: 'Voice Calls',
+    items: [
+      { id: 'agent.call_ended', label: 'Call ended' },
+      { id: 'agent.call_started', label: 'Call started' },
+    ],
+  },
+  {
+    group: 'SMS & Messaging',
+    items: [
+      { id: 'agent.message', label: 'SMS received' },
+      { id: 'agent.message_delivered', label: 'SMS delivered' },
+      { id: 'agent.message_read', label: 'Message read' },
+      { id: 'agent.message_failed', label: 'SMS failed' },
+      { id: 'agent.reaction', label: 'Reaction (iMessage)' },
+      { id: 'agent.contact_shared', label: 'Contact shared' },
+    ],
+  },
+  {
+    group: 'Account / System',
+    items: [{ id: 'number.released', label: 'Number released' }],
+  },
 ];
 
 function buildPreview(eventType, toNumber, objective) {
@@ -137,24 +150,33 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {EVENT_OPTIONS.map((opt) => {
-              const selected = eventType === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setEventType(opt.id)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                    selected
-                      ? 'bg-[#26b65a] text-white'
-                      : 'border border-white/[0.08] bg-[#151515] text-white/70 hover:border-white/20 hover:text-white'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
+          <div className="space-y-3">
+            {EVENT_GROUPS.map(({ group, items }) => (
+              <div key={group}>
+                <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-white/40">
+                  {group}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {items.map((opt) => {
+                    const selected = eventType === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setEventType(opt.id)}
+                        className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                          selected
+                            ? 'bg-[#26b65a] text-white'
+                            : 'border border-white/[0.08] bg-[#151515] text-white/70 hover:border-white/20 hover:text-white'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
 
           <div>
