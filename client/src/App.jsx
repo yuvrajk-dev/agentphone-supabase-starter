@@ -14,6 +14,7 @@ import {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('logs');
+  const [focusInspectorTick, setFocusInspectorTick] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
   const [health, setHealth] = useState(null);
   const [healthChecking, setHealthChecking] = useState(true);
@@ -135,8 +136,15 @@ export default function App() {
     return res;
   }
 
+  function navigateToLogs({ focusInspector = false } = {}) {
+    setActiveTab('logs');
+    if (focusInspector) {
+      setFocusInspectorTick((prev) => prev + 1);
+    }
+  }
+
   return (
-    <div className="app-dashboard flex min-h-screen flex-col bg-[#151515] text-white md:h-screen md:flex-row md:overflow-hidden">
+    <div className="app-dashboard flex min-h-[100dvh] flex-col bg-[#151515] text-white md:h-screen md:min-h-screen md:flex-row md:overflow-hidden">
       <Sidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -146,7 +154,7 @@ export default function App() {
         healthChecking={healthChecking}
       />
 
-      <main className="flex min-h-0 flex-1 flex-col p-2.5 md:p-3 md:pl-0">
+      <main className="flex min-h-0 flex-1 flex-col px-2.5 pb-2.5 pt-1 md:p-3 md:pl-0">
         <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-[24px] border border-[rgba(255,255,255,0.04)] bg-[#1a1a1a]">
           <div className="my-3 mr-1.5 min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
             <div key={activeTab} className="panel-enter flex min-h-full w-full flex-col px-5 py-2 md:px-7 md:py-4">
@@ -162,20 +170,21 @@ export default function App() {
                 onGoToSimulator={() => setActiveTab('simulator')}
                 onGoToDispatch={() => setActiveTab('dispatch')}
                 onSyncLog={handleSyncLog}
+                focusInspectorTick={focusInspectorTick}
               />
             )}
 
             {activeTab === 'simulator' && (
               <SimulatorView
                 onSimulate={handleSimulate}
-                onViewLogs={() => setActiveTab('logs')}
+                onViewLogs={() => navigateToLogs({ focusInspector: true })}
               />
             )}
 
             {activeTab === 'dispatch' && (
               <DispatchView
                 onDispatch={handleDispatch}
-                onViewLogs={() => setActiveTab('logs')}
+                onViewLogs={() => navigateToLogs({ focusInspector: true })}
               />
             )}
 

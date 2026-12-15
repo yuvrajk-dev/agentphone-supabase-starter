@@ -144,7 +144,7 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
               type="text"
               value={toNumber}
               onChange={(e) => setToNumber(e.target.value)}
-              className="w-full rounded-[10px] border border-white/[0.08] bg-[#151515] px-3 py-2 font-mono text-xs text-white outline-none transition focus:border-[#26b65a]/60"
+              className="w-full rounded-[10px] border border-white/[0.08] bg-[#151515] px-3 py-2 font-mono text-base text-white outline-none transition focus:border-[#26b65a]/60 sm:text-xs"
             />
           </div>
 
@@ -156,7 +156,7 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
               rows={2}
               value={objective}
               onChange={(e) => setObjective(e.target.value)}
-              className="w-full resize-none rounded-[10px] border border-white/[0.08] bg-[#151515] px-3 py-2 text-xs text-white outline-none transition focus:border-[#26b65a]/60"
+              className="w-full resize-none rounded-[10px] border border-white/[0.08] bg-[#151515] px-3 py-2 text-base text-white outline-none transition focus:border-[#26b65a]/60 sm:text-xs"
             />
           </div>
 

@@ -85,7 +85,7 @@ export default function DispatchView({ onDispatch, onViewLogs }) {
               value={toNumber}
               onChange={(e) => setToNumber(e.target.value)}
               placeholder="+14155550199"
-              className="w-full rounded-[10px] border border-white/[0.08] bg-[#151515] px-3 py-2 font-mono text-xs text-white outline-none transition focus:border-[#26b65a]/60"
+              className="w-full rounded-[10px] border border-white/[0.08] bg-[#151515] px-3 py-2 font-mono text-base text-white outline-none transition focus:border-[#26b65a]/60 sm:text-xs"
             />
           </div>
 
@@ -97,7 +97,7 @@ export default function DispatchView({ onDispatch, onViewLogs }) {
               rows={3}
               value={objective}
               onChange={(e) => setObjective(e.target.value)}
-              className="w-full resize-none rounded-[10px] border border-white/[0.08] bg-[#151515] px-3 py-2 text-xs text-white outline-none transition focus:border-[#26b65a]/60"
+              className="w-full resize-none rounded-[10px] border border-white/[0.08] bg-[#151515] px-3 py-2 text-base text-white outline-none transition focus:border-[#26b65a]/60 sm:text-xs"
             />
           </div>
 
@@ -137,7 +137,7 @@ export default function DispatchView({ onDispatch, onViewLogs }) {
               value={pin}
               onChange={(e) => setPin(e.target.value)}
               placeholder="Enter Demo PIN"
-              className="w-full rounded-[10px] border border-white/[0.08] bg-[#151515] px-3 py-2 font-mono text-xs text-white outline-none transition focus:border-[#26b65a]/60"
+              className="w-full rounded-[10px] border border-white/[0.08] bg-[#151515] px-3 py-2 font-mono text-base text-white outline-none transition focus:border-[#26b65a]/60 sm:text-xs"
             />
           </div>
 
