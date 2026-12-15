@@ -24,9 +24,10 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
           event: 'agent.message',
           channel: 'sms',
           data: {
+            conversationId: 'conv_sim_preview',
             direction: 'inbound',
             from: toNumber || '+14155550199',
-            body: `Yes, 4 PM tomorrow works great! (${objective})`,
+            message: `Yes, 4 PM tomorrow works great! (${objective})`,
           },
         }
       : {
@@ -182,7 +183,7 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
               {`POST /api/agentphone-webhook
 Content-Type: application/json
 X-Webhook-Timestamp: <unix_seconds_within_5m>
-X-Webhook-Signature-v2: HMAC_SHA256("{timestamp}.{rawBody}")`}
+X-Webhook-Signature: sha256=HMAC_SHA256("{timestamp}.{rawBody}")`}
             </pre>
           </div>
 

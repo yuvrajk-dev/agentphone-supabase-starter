@@ -106,12 +106,12 @@ export function buildSimulatedPayload({ mode = 'call', toNumber, objective, agen
         timestamp: new Date().toISOString(),
         agentId: agentId || 'agt_demo_starter',
         data: {
-          messageId: `msg_sim_${idSuffix}`,
-          numberId: numberId || 'num_demo_starter',
-          direction: 'inbound',
+          conversationId: `conv_sim_${idSuffix}`,
           from: cleanNumber,
           to: '+19493925136',
-          body: scenario.smsBody,
+          message: scenario.smsBody,
+          direction: 'inbound',
+          receivedAt: new Date().toISOString(),
         },
       },
     };

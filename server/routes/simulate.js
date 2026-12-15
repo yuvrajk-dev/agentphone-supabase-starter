@@ -45,7 +45,7 @@ router.post('/', async (req, res) => {
       headers: {
         'Content-Type': 'application/json',
         'X-Webhook-Timestamp': timestamp,
-        'X-Webhook-Signature-v2': signature,
+        'X-Webhook-Signature': `sha256=${signature}`,
         'X-Webhook-Event': payload.event,
       },
       body: rawBody,

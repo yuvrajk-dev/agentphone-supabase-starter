@@ -106,13 +106,22 @@ async function handleAgentPhoneEvent(payload) {
     return { action: 'inserted_call_ended', callId, followupSent };
   }
 
-  const messageText = data.body || data.text || data.transcript || null;
+  const messageText = data.message || data.body || data.text || data.transcript || null;
+  const history = Array.isArray(payload?.recentHistory)
+    ? payload.recentHistory.map((item) => ({
+        role: item.direction === 'outbound' ? 'agent' : 'user',
+        content: item.content || '',
+      }))
+    : null;
   const transcriptTurn = messageText
-    ? [{ role: data.direction === 'outbound' ? 'agent' : 'user', content: messageText }]
-    : data.recentHistory || null;
+    ? [
+        ...(history || []),
+        { role: data.direction === 'outbound' ? 'agent' : 'user', content: messageText },
+      ]
+    : history;
 
   const { error } = await supabase.from('agent_logs').insert({
-    call_id: callId || data.messageId || data.id || null,
+    call_id: callId || data.conversationId || data.messageId || data.id || null,
     channel,
     direction: data.direction || 'inbound',
     to_number: data.from || data.to || null,
@@ -125,7 +134,12 @@ async function handleAgentPhoneEvent(payload) {
     raw_payload: payload,
   });
   if (error) throw error;
-  return { action: 'inserted_message', event };
+
+  const extra =
+    event === 'agent.message' && channel === 'voice'
+      ? { text: 'Thanks for calling. Your message has been logged.' }
+      : {};
+  return { action: 'inserted_message', event, ...extra };
 }
 
 /**
