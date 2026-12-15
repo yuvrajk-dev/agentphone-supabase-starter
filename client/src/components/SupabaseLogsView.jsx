@@ -4,8 +4,11 @@ const STATUS_BADGE = {
   completed: 'bg-[#26b65a]/15 text-[#4ade80] ring-[#26b65a]/25',
   received: 'bg-[#26b65a]/15 text-[#4ade80] ring-[#26b65a]/25',
   sent: 'bg-[#26b65a]/15 text-[#4ade80] ring-[#26b65a]/25',
+  delivered: 'bg-[#26b65a]/15 text-[#4ade80] ring-[#26b65a]/25',
+  read: 'bg-sky-500/15 text-sky-300 ring-sky-500/25',
   in_progress: 'bg-amber-500/15 text-amber-300 ring-amber-500/25',
   queued: 'bg-white/[0.06] text-white/75 ring-white/10',
+  released: 'bg-white/[0.06] text-white/60 ring-white/10',
   failed: 'bg-red-500/15 text-red-300 ring-red-500/25',
 };
 

@@ -5,6 +5,12 @@ import { formatSupabaseError, supabase } from '../lib/supabase.js';
 
 const router = express.Router();
 
+const DELIVERY_EVENT_STATUS = {
+  'agent.message_delivered': 'delivered',
+  'agent.message_read': 'read',
+  'agent.message_failed': 'failed',
+};
+
 async function findLogByCallId(callId) {
   if (!callId) return null;
   const { data } = await supabase
@@ -17,8 +23,63 @@ async function findLogByCallId(callId) {
   return data || null;
 }
 
+function mapRecentHistory(recentHistory) {
+  if (!Array.isArray(recentHistory)) return null;
+  return recentHistory.map((item) => ({
+    role: item.direction === 'outbound' ? 'agent' : 'user',
+    content: item.content || '',
+  }));
+}
+
+async function handleDeliveryStatusEvent(event, channel, data, payload) {
+  const nextStatus = DELIVERY_EVENT_STATUS[event];
+  const messageId = data.messageId || null;
+  const existing = await findLogByCallId(messageId);
+
+  // Per AgentPhone docs: reports can arrive out of order and a later "failed" always wins.
+  let resolvedStatus = nextStatus;
+  if (existing) {
+    if (existing.status === 'failed') resolvedStatus = 'failed';
+    else if (existing.status === 'read' && nextStatus === 'delivered') resolvedStatus = 'read';
+  }
+
+  const failureNote =
+    nextStatus === 'failed'
+      ? data.failureReason || (data.code ? `Delivery failed (${data.code})` : 'Delivery failed')
+      : null;
+
+  if (existing) {
+    const { error } = await supabase
+      .from('agent_logs')
+      .update({
+        event_type: event,
+        status: resolvedStatus,
+        hmac_verified: true,
+        summary: failureNote || existing.summary,
+        raw_payload: payload,
+      })
+      .eq('id', existing.id);
+    if (error) throw error;
+    return { action: `updated_${resolvedStatus}`, messageId };
+  }
+
+  const { error } = await supabase.from('agent_logs').insert({
+    call_id: messageId || data.conversationId || null,
+    channel,
+    direction: 'outbound',
+    to_number: data.to || data.from || null,
+    event_type: event,
+    status: resolvedStatus,
+    hmac_verified: true,
+    summary: failureNote || `Outbound ${channel} ${resolvedStatus}`,
+    raw_payload: payload,
+  });
+  if (error) throw error;
+  return { action: `inserted_${resolvedStatus}`, messageId };
+}
+
 /**
- * Persists verified AgentPhone webhook events (call_started, call_ended, message) to Supabase.
+ * Persists all 9 verified AgentPhone webhook events to Supabase.
  */
 async function handleAgentPhoneEvent(payload) {
   const event = payload?.event || 'unknown';
@@ -106,13 +167,64 @@ async function handleAgentPhoneEvent(payload) {
     return { action: 'inserted_call_ended', callId, followupSent };
   }
 
+  if (DELIVERY_EVENT_STATUS[event]) {
+    return handleDeliveryStatusEvent(event, channel, data, payload);
+  }
+
+  if (event === 'agent.reaction') {
+    const { error } = await supabase.from('agent_logs').insert({
+      call_id: data.messageId || data.conversationId || null,
+      channel,
+      direction: data.direction || 'inbound',
+      to_number: data.fromNumber || data.from || null,
+      objective: data.messageBody || null,
+      event_type: event,
+      status: 'received',
+      hmac_verified: true,
+      summary: `Reaction "${data.reactionType || 'tapback'}" to message`,
+      raw_payload: payload,
+    });
+    if (error) throw error;
+    return { action: 'inserted_reaction', event };
+  }
+
+  if (event === 'agent.contact_shared') {
+    const contactName =
+      data.displayName || [data.firstName, data.lastName].filter(Boolean).join(' ') || 'Contact';
+    const { error } = await supabase.from('agent_logs').insert({
+      call_id: data.numberId || null,
+      channel: channel || 'imessage',
+      direction: 'inbound',
+      to_number: data.address || null,
+      event_type: event,
+      status: 'received',
+      hmac_verified: true,
+      summary: `Contact shared: ${contactName}`,
+      raw_payload: payload,
+    });
+    if (error) throw error;
+    return { action: 'inserted_contact_shared', event };
+  }
+
+  if (event === 'number.released') {
+    const { error } = await supabase.from('agent_logs').insert({
+      call_id: data.numberId || null,
+      channel: 'system',
+      direction: 'inbound',
+      to_number: data.phoneNumber || null,
+      event_type: event,
+      status: 'released',
+      hmac_verified: true,
+      summary: `Number ${data.phoneNumber || ''} released (${data.reason || 'expired'})`.trim(),
+      raw_payload: payload,
+    });
+    if (error) throw error;
+    return { action: 'inserted_number_released', event };
+  }
+
+  // Default: agent.message (SMS, MMS, iMessage, RCS, WhatsApp, or voice turn)
   const messageText = data.message || data.body || data.text || data.transcript || null;
-  const history = Array.isArray(payload?.recentHistory)
-    ? payload.recentHistory.map((item) => ({
-        role: item.direction === 'outbound' ? 'agent' : 'user',
-        content: item.content || '',
-      }))
-    : null;
+  const history = mapRecentHistory(payload?.recentHistory);
   const transcriptTurn = messageText
     ? [
         ...(history || []),
