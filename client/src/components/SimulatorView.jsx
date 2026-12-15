@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
 
-const EVENT_GROUPS = [
-  {
-    group: 'Voice Calls',
-    items: [
+const CHANNEL_EVENTS = {
+  call: {
+    label: 'Voice Call',
+    events: [
       { id: 'agent.call_ended', label: 'Call ended' },
       { id: 'agent.call_started', label: 'Call started' },
     ],
   },
-  {
-    group: 'SMS & Messaging',
-    items: [
+  sms: {
+    label: 'Text / Messaging',
+    events: [
       { id: 'agent.message', label: 'SMS received' },
       { id: 'agent.message_delivered', label: 'SMS delivered' },
       { id: 'agent.message_read', label: 'Message read' },
@@ -19,11 +19,11 @@ const EVENT_GROUPS = [
       { id: 'agent.contact_shared', label: 'Contact shared' },
     ],
   },
-  {
-    group: 'Account / System',
-    items: [{ id: 'number.released', label: 'Number released' }],
+  system: {
+    label: 'System',
+    events: [{ id: 'number.released', label: 'Number released' }],
   },
-];
+};
 
 function buildPreview(eventType, toNumber, objective) {
   const num = toNumber || '+14155550199';
@@ -86,9 +86,17 @@ function buildPreview(eventType, toNumber, objective) {
 }
 
 export default function SimulatorView({ onSimulate, onViewLogs }) {
+  const [channel, setChannel] = useState('call');
   const [eventType, setEventType] = useState('agent.call_ended');
   const [toNumber, setToNumber] = useState('+14155550199');
   const [objective, setObjective] = useState('Confirm tomorrow 4 PM product walkthrough');
+
+  function handleSelectChannel(nextChannel) {
+    setChannel(nextChannel);
+    setEventType(CHANNEL_EVENTS[nextChannel].events[0].id);
+  }
+
+  const activeEvents = CHANNEL_EVENTS[channel].events;
 
   const [busy, setBusy] = useState(false);
   const [cooldownSec, setCooldownSec] = useState(0);
@@ -143,40 +151,55 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
           onSubmit={handleRunSimulation}
           className="space-y-4 rounded-[18px] border border-white/[0.04] bg-[#262626cc] p-5 md:p-6 backdrop-blur-[2px]"
         >
-          <div className="border-b border-white/[0.06] pb-3.5">
-            <h2 className="text-sm font-semibold text-white">Choose Webhook Event</h2>
-            <p className="mt-0.5 text-xs text-white/50">
-              Voice &amp; SMS events rotate through 5 realistic scenarios automatically.
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3.5">
+            <div>
+              <h2 className="text-sm font-semibold text-white">1. Choose Channel</h2>
+              <p className="mt-0.5 text-xs text-white/50">
+                Select Call, Text, or System to see its webhook events.
+              </p>
+            </div>
+
+            <div className="flex gap-1 rounded-[10px] bg-[#151515] p-1">
+              {Object.entries(CHANNEL_EVENTS).map(([key, cfg]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => handleSelectChannel(key)}
+                  className={`rounded-[7px] px-3 py-1 text-xs font-medium transition ${
+                    channel === key
+                      ? 'bg-[#2a2a2a] text-white'
+                      : 'text-white/60 hover:text-white'
+                  }`}
+                >
+                  {cfg.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="space-y-3">
-            {EVENT_GROUPS.map(({ group, items }) => (
-              <div key={group}>
-                <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-white/40">
-                  {group}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {items.map((opt) => {
-                    const selected = eventType === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setEventType(opt.id)}
-                        className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                          selected
-                            ? 'bg-[#26b65a] text-white'
-                            : 'border border-white/[0.08] bg-[#151515] text-white/70 hover:border-white/20 hover:text-white'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+          <div>
+            <p className="mb-2 text-xs font-medium text-white/70">
+              2. Select {CHANNEL_EVENTS[channel].label} Event
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {activeEvents.map((opt) => {
+                const selected = eventType === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setEventType(opt.id)}
+                    className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                      selected
+                        ? 'bg-[#26b65a] text-white'
+                        : 'border border-white/[0.08] bg-[#151515] text-white/70 hover:border-white/20 hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div>
