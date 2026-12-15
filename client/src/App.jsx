@@ -13,6 +13,7 @@ import {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('logs');
+  const [collapsed, setCollapsed] = useState(false);
   const [health, setHealth] = useState(null);
   const [healthError, setHealthError] = useState(false);
 
@@ -86,16 +87,18 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#111111] text-[#e5e5e5] lg:flex-row">
+    <div className="app-dashboard flex min-h-screen flex-col bg-[#151515] text-white md:h-screen md:flex-row md:overflow-hidden">
       <Sidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
+        collapsed={collapsed}
+        onToggleCollapse={() => setCollapsed((prev) => !prev)}
         health={health}
         healthError={healthError}
       />
 
-      <div className="flex-1 p-2 sm:p-3 lg:pl-0">
-        <main className="min-h-[calc(100vh-1.5rem)] rounded-2xl border border-white/[0.06] bg-[#161616] p-5 sm:p-7">
+      <main className="flex min-h-0 flex-1 flex-col p-2 md:p-3 md:pl-0">
+        <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-y-auto rounded-[24px] border border-[rgba(255,255,255,0.03)] bg-[#1a1a1a] p-4 md:p-7">
           {activeTab === 'logs' && (
             <SupabaseLogsView
               logs={logs}
@@ -123,8 +126,8 @@ export default function App() {
           )}
 
           {activeTab === 'setup' && <SetupView health={health} />}
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }

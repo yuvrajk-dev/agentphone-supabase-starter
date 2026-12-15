@@ -1,6 +1,6 @@
 const baseProps = {
-  width: 16,
-  height: 16,
+  width: 17,
+  height: 17,
   viewBox: '0 0 24 24',
   fill: 'none',
   stroke: 'currentColor',
@@ -45,9 +45,17 @@ export function BookIcon({ className = '' }) {
   );
 }
 
+export function ChevronLeftIcon({ className = '' }) {
+  return (
+    <svg {...baseProps} width={12} height={12} strokeWidth={2.2} className={className}>
+      <polyline points="15 18 9 12 15 6" />
+    </svg>
+  );
+}
+
 export function ExternalIcon({ className = '' }) {
   return (
-    <svg {...baseProps} width={14} height={14} className={className}>
+    <svg {...baseProps} width={13} height={13} className={className}>
       <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
       <polyline points="15 3 21 3 21 9" />
       <line x1="10" y1="14" x2="21" y2="3" />

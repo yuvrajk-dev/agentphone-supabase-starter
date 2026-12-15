@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 
 const STATUS_BADGE = {
-  completed: 'bg-[#22c55e]/15 text-[#4ade80] ring-[#22c55e]/25',
-  received: 'bg-[#22c55e]/15 text-[#4ade80] ring-[#22c55e]/25',
-  sent: 'bg-[#22c55e]/15 text-[#4ade80] ring-[#22c55e]/25',
+  completed: 'bg-[#26b65a]/15 text-[#4ade80] ring-[#26b65a]/25',
+  received: 'bg-[#26b65a]/15 text-[#4ade80] ring-[#26b65a]/25',
+  sent: 'bg-[#26b65a]/15 text-[#4ade80] ring-[#26b65a]/25',
   in_progress: 'bg-amber-500/15 text-amber-300 ring-amber-500/25',
-  queued: 'bg-white/[0.06] text-zinc-300 ring-white/10',
+  queued: 'bg-white/[0.06] text-white/75 ring-white/10',
   failed: 'bg-red-500/15 text-red-300 ring-red-500/25',
 };
 
@@ -72,12 +72,15 @@ export default function SupabaseLogsView({
   const transcript = Array.isArray(activeLog?.transcript) ? activeLog.transcript : [];
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="flex min-h-0 w-full flex-1 flex-col gap-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-white">Supabase Logs</h1>
-          <p className="mt-1 text-xs text-[#888]">
-            Live telemetry persisted to <span className="font-mono text-[#bbb]">public.agent_logs</span>
+          <h1 className="text-[22px] font-bold leading-tight text-white md:text-[28px]">
+            Supabase Logs
+          </h1>
+          <p className="mt-1 text-[13px] text-white/55">
+            Live call &amp; message telemetry persisted in{' '}
+            <span className="font-mono text-white/80">public.agent_logs</span>
           </p>
         </div>
 
@@ -85,10 +88,10 @@ export default function SupabaseLogsView({
           <button
             type="button"
             onClick={onToggleAutoRefresh}
-            className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+            className={`rounded-[10px] border px-3 py-1.5 text-xs font-medium transition ${
               autoRefresh
-                ? 'border-[#22c55e]/30 bg-[#22c55e]/10 text-[#4ade80]'
-                : 'border-white/[0.08] bg-[#1c1c1c] text-[#9ca3af] hover:text-white'
+                ? 'border-[#26b65a]/30 bg-[#26b65a]/10 text-[#4ade80]'
+                : 'border-white/[0.08] bg-[#262626cc] text-white/70 hover:text-white'
             }`}
           >
             {autoRefresh ? 'Auto-sync: 3s' : 'Auto-sync: Off'}
@@ -98,42 +101,46 @@ export default function SupabaseLogsView({
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="rounded-lg border border-white/[0.08] bg-[#1c1c1c] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#242424] disabled:opacity-50"
+            className="rounded-[10px] border border-white/[0.08] bg-[#262626cc] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-white/[0.08] disabled:opacity-50"
           >
             {loading ? 'Refreshing...' : 'Refresh'}
           </button>
         </div>
       </div>
 
-      {/* 4 KPI Cards matching AgentPhone Overview */}
-      <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
+      {/* Exact AgentPhone KPI cards (tb) */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((stat) => (
           <div
             key={stat.label}
-            className="rounded-xl border border-white/[0.07] bg-[#1c1c1c] px-5 py-4"
+            className="relative h-36 overflow-hidden rounded-[18px] bg-[#262626cc] backdrop-blur-[2px] md:h-40"
           >
-            <p className="text-xs font-medium text-[#9ca3af]">{stat.label}</p>
-            <div className="mt-4 flex items-baseline gap-2">
-              <span className="text-2xl font-semibold tabular-nums text-white">
+            <p className="absolute left-4 top-4 text-[14px] font-medium leading-[1.3] text-white/90 md:left-6 md:top-6 md:text-[16px]">
+              {stat.label}
+            </p>
+            <div className="absolute bottom-4 left-4 flex items-end gap-2 md:bottom-6 md:left-6">
+              <span className="text-[26px] font-bold leading-none tracking-[-0.64px] tabular-nums text-white md:text-[32px]">
                 {stat.value}
               </span>
-              <span className="text-xs text-[#6b7280]">{stat.unit}</span>
+              <span className="text-[14px] font-medium leading-[1.3] text-white/70">
+                {stat.unit}
+              </span>
             </div>
           </div>
         ))}
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+        <div className="rounded-[14px] border border-red-500/25 bg-red-500/10 px-4 py-3 text-xs text-red-300">
           {error}
         </div>
       )}
 
-      {/* Split Workspace: Enterprise Table + Side Inspector */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_380px]">
-        <div className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#1c1c1c]">
+      {/* Split Workspace: Table + Side Inspector */}
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 xl:grid-cols-[1fr_380px]">
+        <div className="flex flex-col overflow-hidden rounded-[18px] bg-[#262626cc] backdrop-blur-[2px]">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-3.5">
-            <div className="flex items-center gap-1 rounded-lg border border-white/[0.06] bg-[#141414] p-0.5">
+            <div className="flex items-center gap-1 rounded-[10px] bg-[#151515] p-1">
               {[
                 { id: 'all', label: 'All' },
                 { id: 'voice', label: 'Voice' },
@@ -143,10 +150,10 @@ export default function SupabaseLogsView({
                   key={tab.id}
                   type="button"
                   onClick={() => setChannelFilter(tab.id)}
-                  className={`rounded-md px-3 py-1 text-xs font-medium transition ${
+                  className={`rounded-[7px] px-3 py-1 text-xs font-medium transition ${
                     channelFilter === tab.id
                       ? 'bg-[#2a2a2a] text-white'
-                      : 'text-[#888] hover:text-white'
+                      : 'text-white/60 hover:text-white'
                   }`}
                 >
                   {tab.label}
@@ -159,20 +166,20 @@ export default function SupabaseLogsView({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search number, call_id, summary..."
-              className="w-full rounded-lg border border-white/[0.07] bg-[#141414] px-3 py-1.5 text-xs text-white placeholder-[#666] outline-none transition focus:border-[#22c55e]/50 sm:w-64"
+              className="w-full rounded-[10px] border border-white/[0.08] bg-[#151515] px-3 py-1.5 text-xs text-white placeholder-white/35 outline-none transition focus:border-[#26b65a]/60 sm:w-64"
             />
           </div>
 
           {filteredLogs.length === 0 ? (
-            <div className="px-6 py-16 text-center">
-              <p className="text-sm font-medium text-white">No records in Supabase yet</p>
-              <p className="mt-1 text-xs text-[#888]">
+            <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
+              <p className="text-sm font-semibold text-white">No records in Supabase yet</p>
+              <p className="mt-1 text-xs text-white/55">
                 Run a free signed test in the Webhook Simulator to populate this table.
               </p>
               <button
                 type="button"
                 onClick={onGoToSimulator}
-                className="mt-4 rounded-lg bg-[#22c55e] px-3.5 py-2 text-xs font-semibold text-black transition hover:bg-[#4ade80]"
+                className="mt-4 rounded-[10px] bg-[#26b65a] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#2cc965]"
               >
                 Open Webhook Simulator →
               </button>
@@ -181,7 +188,7 @@ export default function SupabaseLogsView({
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-white/[0.06] text-[11px] font-medium text-[#71717a]">
+                  <tr className="border-b border-white/[0.06] text-[11px] font-medium text-white/45">
                     <th className="px-5 py-3">Channel</th>
                     <th className="px-4 py-3">Recipient</th>
                     <th className="px-4 py-3">Event</th>
@@ -199,16 +206,16 @@ export default function SupabaseLogsView({
                         key={row.id}
                         onClick={() => setSelectedId(row.id)}
                         className={`cursor-pointer transition ${
-                          isSelected ? 'bg-white/[0.05]' : 'hover:bg-white/[0.025]'
+                          isSelected ? 'bg-white/[0.06]' : 'hover:bg-white/[0.03]'
                         }`}
                       >
-                        <td className="px-5 py-3 font-mono text-[11px] uppercase text-[#d4d4d8]">
+                        <td className="px-5 py-3 font-mono text-[11px] uppercase text-white/80">
                           {row.channel || 'voice'}
                         </td>
                         <td className="px-4 py-3 font-mono text-white">
                           {row.to_number || '—'}
                         </td>
-                        <td className="px-4 py-3 font-mono text-[11px] text-[#9ca3af]">
+                        <td className="px-4 py-3 font-mono text-[11px] text-white/60">
                           {row.event_type}
                         </td>
                         <td className="px-4 py-3">
@@ -224,12 +231,12 @@ export default function SupabaseLogsView({
                               HMAC ✓
                             </span>
                           ) : (
-                            <span className="font-mono text-[11px] text-[#71717a]">
+                            <span className="font-mono text-[11px] text-white/45">
                               Outbound
                             </span>
                           )}
                         </td>
-                        <td className="px-5 py-3 text-right font-mono text-[11px] text-[#71717a]">
+                        <td className="px-5 py-3 text-right font-mono text-[11px] text-white/45">
                           {formatDateTime(row.created_at)}
                         </td>
                       </tr>
@@ -241,32 +248,32 @@ export default function SupabaseLogsView({
           )}
         </div>
 
-        {/* Right Detail Inspector */}
-        <aside className="rounded-xl border border-white/[0.07] bg-[#1c1c1c] p-5">
+        {/* Side Event Inspector */}
+        <aside className="rounded-[18px] bg-[#262626cc] p-5 backdrop-blur-[2px]">
           <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
             <h2 className="text-sm font-semibold text-white">Event Inspector</h2>
             {activeLog?.hmac_verified && (
-              <span className="rounded-full bg-[#22c55e]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#4ade80] ring-1 ring-inset ring-[#22c55e]/25">
+              <span className="rounded-full bg-[#26b65a]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#4ade80] ring-1 ring-inset ring-[#26b65a]/25">
                 HMAC Verified ✓
               </span>
             )}
           </div>
 
           {!activeLog ? (
-            <p className="py-12 text-center text-xs text-[#71717a]">
+            <p className="py-12 text-center text-xs text-white/45">
               Select a row from the table to inspect its transcript and payload.
             </p>
           ) : (
             <div className="mt-4 space-y-4">
-              <div className="grid grid-cols-2 gap-2.5 rounded-lg border border-white/[0.06] bg-[#141414] p-3 text-xs">
+              <div className="grid grid-cols-2 gap-2.5 rounded-[12px] bg-[#151515] p-3 text-xs">
                 <div>
-                  <span className="block text-[10px] uppercase text-[#71717a]">Call / Msg ID</span>
+                  <span className="block text-[10px] uppercase text-white/45">Call / Msg ID</span>
                   <span className="mt-0.5 block truncate font-mono text-[11px] text-white">
                     {activeLog.call_id || '—'}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-[10px] uppercase text-[#71717a]">Direction</span>
+                  <span className="block text-[10px] uppercase text-white/45">Direction</span>
                   <span className="mt-0.5 block font-mono text-[11px] text-white">
                     {activeLog.direction}
                   </span>
@@ -275,19 +282,19 @@ export default function SupabaseLogsView({
 
               {activeLog.summary && (
                 <div>
-                  <p className="mb-1 text-[11px] font-medium text-[#888]">Summary</p>
-                  <p className="rounded-lg border border-white/[0.06] bg-[#141414] p-3 text-xs leading-relaxed text-[#e5e5e5]">
+                  <p className="mb-1 text-[11px] font-medium text-white/55">Summary</p>
+                  <p className="rounded-[12px] bg-[#151515] p-3 text-xs leading-relaxed text-white/90">
                     {activeLog.summary}
                   </p>
                 </div>
               )}
 
               <div>
-                <p className="mb-1.5 text-[11px] font-medium text-[#888]">
+                <p className="mb-1.5 text-[11px] font-medium text-white/55">
                   Transcript ({transcript.length})
                 </p>
                 {transcript.length === 0 ? (
-                  <p className="rounded-lg border border-white/[0.06] bg-[#141414] p-3 text-xs text-[#71717a]">
+                  <p className="rounded-[12px] bg-[#151515] p-3 text-xs text-white/45">
                     No transcript turns recorded for this event.
                   </p>
                 ) : (
@@ -297,13 +304,13 @@ export default function SupabaseLogsView({
                       return (
                         <div
                           key={idx}
-                          className={`rounded-lg border px-3 py-2 text-xs ${
+                          className={`rounded-[12px] border px-3 py-2 text-xs ${
                             isAgent
-                              ? 'border-[#22c55e]/20 bg-[#142319] text-[#e5e5e5]'
-                              : 'border-white/[0.06] bg-[#141414] text-[#d4d4d8]'
+                              ? 'border-[#26b65a]/25 bg-[#15281c] text-white'
+                              : 'border-white/[0.05] bg-[#151515] text-white/80'
                           }`}
                         >
-                          <span className="mb-0.5 block font-mono text-[10px] uppercase text-[#888]">
+                          <span className="mb-0.5 block font-mono text-[10px] uppercase text-white/45">
                             {turn.role || 'speaker'}
                           </span>
                           {turn.content || turn.text || ''}
@@ -315,8 +322,8 @@ export default function SupabaseLogsView({
               </div>
 
               <div>
-                <p className="mb-1.5 text-[11px] font-medium text-[#888]">Raw Payload</p>
-                <pre className="max-h-48 overflow-auto rounded-lg border border-white/[0.06] bg-[#141414] p-3 font-mono text-[11px] leading-relaxed text-[#9ca3af]">
+                <p className="mb-1.5 text-[11px] font-medium text-white/55">Raw Payload</p>
+                <pre className="max-h-48 overflow-auto rounded-[12px] bg-[#151515] p-3 font-mono text-[11px] leading-relaxed text-white/65">
                   {JSON.stringify(activeLog.raw_payload || {}, null, 2)}
                 </pre>
               </div>

@@ -5,18 +5,25 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-:root {
-  --bg-shell: #111111;
-  --bg-canvas: #161616;
-  --bg-surface: #1c1c1c;
-  --bg-elevated: #222222;
-  --border-subtle: rgba(255, 255, 255, 0.07);
-  --green: #22c55e;
+.app-dashboard {
+  --background: #151515;
+  --surface: #1c1c1c;
+  --surface-border: #2a2a2a;
+  --card: #262626cc;
+  --card-content: #ffffff0a;
+  --foreground: #ffffff;
+  --muted: #ffffff0a;
+  --muted-foreground: #ffffffb3;
+  --text-subtle: #a1a1aa;
+  --primary: #26b65a;
+  --primary-foreground-strong: #082412;
+  --input: #ffffff14;
+  --ring: #26b65a;
 }
 
 body {
   margin: 0;
-  background-color: var(--bg-shell);
-  color: #e5e5e5;
+  background-color: #151515;
+  color: #ffffff;
   font-family: var(--font-sans);
 }
