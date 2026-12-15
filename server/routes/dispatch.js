@@ -1,19 +1,45 @@
+import crypto from 'crypto';
 import express from 'express';
 import { callAgentPhoneApi } from '../lib/agentphone.js';
+import { createFailureLockout } from '../lib/rateLimit.js';
 import { supabase } from '../lib/supabase.js';
 
 const router = express.Router();
+const pinLockout = createFailureLockout({
+  maxFailures: 5,
+  windowMs: 15 * 60 * 1000,
+});
+
+function pinsMatch(provided, expected) {
+  const a = Buffer.from(String(provided || ''), 'utf8');
+  const b = Buffer.from(String(expected || ''), 'utf8');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 
 router.post('/', async (req, res) => {
   try {
+    const clientIp = req.ip || 'unknown';
+    const lock = pinLockout.isBlocked(clientIp);
+    if (lock.blocked) {
+      return res.status(429).json({
+        error: `Too many failed PIN attempts. Try again in ${lock.retryAfterSeconds}s.`,
+      });
+    }
+
     const demoPin = process.env.DEMO_PIN;
+    if (!demoPin) {
+      return res.status(500).json({ error: 'DEMO_PIN is not configured in server/.env' });
+    }
+
     const providedPin = req.headers['x-demo-pin'] || req.body?.pin;
-    if (demoPin && String(providedPin || '') !== String(demoPin)) {
+    if (!pinsMatch(providedPin, demoPin)) {
+      pinLockout.recordFailure(clientIp);
       return res.status(401).json({
         error:
           'Invalid Demo PIN. Use "Simulate Signed Webhook" to test for free, or enter the Demo PIN.',
       });
     }
+    pinLockout.clear(clientIp);
 
     const { mode = 'call', toNumber, objective, autoFollowupSms = false } = req.body || {};
     if (mode !== 'call' && mode !== 'sms') {

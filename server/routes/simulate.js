@@ -1,11 +1,26 @@
 import crypto from 'crypto';
 import express from 'express';
 import { signWebhookPayload } from '../lib/hmac.js';
+import { createFixedWindowLimiter } from '../lib/rateLimit.js';
 
 const router = express.Router();
+const simulateCooldown = createFixedWindowLimiter({
+  maxRequests: 1,
+  windowMs: 2 * 60 * 1000,
+  message: 'Simulator cooldown active (2 min limit).',
+});
 
 router.post('/', async (req, res) => {
   try {
+    const clientIp = req.ip || 'unknown';
+    const limit = simulateCooldown(clientIp);
+    if (!limit.allowed) {
+      return res.status(429).json({
+        error: limit.error,
+        retryAfterSeconds: limit.retryAfterSeconds,
+      });
+    }
+
     const secret = process.env.AGENTPHONE_WEBHOOK_SECRET;
     if (!secret) {
       return res.status(500).json({ error: 'AGENTPHONE_WEBHOOK_SECRET is missing in server/.env' });
