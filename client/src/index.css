@@ -6,21 +6,17 @@
 }
 
 :root {
-  --bg: #050505;
-  --bg-card: #0a0a0a;
-  --bg-card-hover: #0f0f0f;
-  --bg-elevated: #111111;
-  --border: rgba(255, 255, 255, 0.06);
-  --border-bright: rgba(255, 255, 255, 0.12);
-  --text: #e8e8e8;
-  --text-secondary: #888888;
-  --text-dim: #555555;
-  --green: #26b65a;
+  --bg-shell: #111111;
+  --bg-canvas: #161616;
+  --bg-surface: #1c1c1c;
+  --bg-elevated: #222222;
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --green: #22c55e;
 }
 
 body {
   margin: 0;
-  background-color: var(--bg);
-  color: var(--text);
+  background-color: var(--bg-shell);
+  color: #e5e5e5;
   font-family: var(--font-sans);
 }

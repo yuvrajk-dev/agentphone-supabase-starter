@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import DispatchPanel from './components/DispatchPanel.jsx';
-import LogsFeed from './components/LogsFeed.jsx';
-import TopBar from './components/TopBar.jsx';
+import DispatchView from './components/DispatchView.jsx';
+import SetupView from './components/SetupView.jsx';
+import Sidebar from './components/Sidebar.jsx';
+import SimulatorView from './components/SimulatorView.jsx';
+import SupabaseLogsView from './components/SupabaseLogsView.jsx';
 import {
   dispatchAgentAction,
   fetchHealth,
@@ -10,6 +12,7 @@ import {
 } from './lib/api.js';
 
 export default function App() {
+  const [activeTab, setActiveTab] = useState('logs');
   const [health, setHealth] = useState(null);
   const [healthError, setHealthError] = useState(false);
 
@@ -83,21 +86,45 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#050505] text-[#e8e8e8]">
-      <TopBar health={health} healthError={healthError} />
+    <div className="flex min-h-screen flex-col bg-[#111111] text-[#e5e5e5] lg:flex-row">
+      <Sidebar
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        health={health}
+        healthError={healthError}
+      />
 
-      <main className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-5 py-7 sm:px-8 lg:grid-cols-[380px_1fr] lg:items-start">
-        <DispatchPanel onSimulate={handleSimulate} onDispatch={handleDispatch} />
+      <div className="flex-1 p-2 sm:p-3 lg:pl-0">
+        <main className="min-h-[calc(100vh-1.5rem)] rounded-2xl border border-white/[0.06] bg-[#161616] p-5 sm:p-7">
+          {activeTab === 'logs' && (
+            <SupabaseLogsView
+              logs={logs}
+              loading={logsLoading}
+              error={logsError}
+              autoRefresh={autoRefresh}
+              onToggleAutoRefresh={() => setAutoRefresh((prev) => !prev)}
+              onRefresh={loadLogs}
+              onGoToSimulator={() => setActiveTab('simulator')}
+            />
+          )}
 
-        <LogsFeed
-          logs={logs}
-          loading={logsLoading}
-          error={logsError}
-          autoRefresh={autoRefresh}
-          onToggleAutoRefresh={() => setAutoRefresh((prev) => !prev)}
-          onRefresh={loadLogs}
-        />
-      </main>
+          {activeTab === 'simulator' && (
+            <SimulatorView
+              onSimulate={handleSimulate}
+              onViewLogs={() => setActiveTab('logs')}
+            />
+          )}
+
+          {activeTab === 'dispatch' && (
+            <DispatchView
+              onDispatch={handleDispatch}
+              onViewLogs={() => setActiveTab('logs')}
+            />
+          )}
+
+          {activeTab === 'setup' && <SetupView health={health} />}
+        </main>
+      </div>
     </div>
   );
 }
