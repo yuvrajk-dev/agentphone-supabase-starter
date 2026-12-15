@@ -9,8 +9,8 @@ import { createFixedWindowLimiter } from '../lib/rateLimit.js';
 const router = express.Router();
 const simulateCooldown = createFixedWindowLimiter({
   maxRequests: 1,
-  windowMs: 2 * 60 * 1000,
-  message: 'Simulator cooldown active (2 min limit).',
+  windowMs: 5 * 1000,
+  message: 'Simulator cooldown active (5s limit).',
 });
 
 async function dispatchSignedWebhook(port, secret, payload) {

@@ -61,16 +61,14 @@ export default function SetupView({ health }) {
             {steps.map((step) => (
               <div
                 key={step.title}
-                className={`flex items-start gap-3 rounded-[12px] p-3 ${
-                  step.done ? 'bg-[#151515]/70' : 'border border-white/[0.08] bg-[#2f2f2f]'
-                }`}
+                className={`flex items-start gap-3 rounded-[12px] p-3 ${step.done ? 'bg-[#151515]/70' : 'border border-white/[0.08] bg-[#2f2f2f]'
+                  }`}
               >
                 <span
-                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
-                    step.done
-                      ? 'bg-[#26b65a]/20 text-[#4ade80]'
-                      : 'border border-white/25 text-white/60'
-                  }`}
+                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${step.done
+                    ? 'bg-[#26b65a]/20 text-[#4ade80]'
+                    : 'border border-white/25 text-white/60'
+                    }`}
                 >
                   {step.done ? '✓' : '•'}
                 </span>
@@ -93,7 +91,7 @@ export default function SetupView({ health }) {
               ['GET  /api/health', 'Server + Supabase connection status'],
               ['GET  /api/logs', 'Latest 50 rows from public.agent_logs'],
               ['POST /api/agentphone-webhook', 'Raw-body HMAC-SHA256 receiver'],
-              ['POST /api/simulate-webhook', '$0 signed test event (2m cooldown)'],
+              ['POST /api/simulate-webhook', '$0 signed test event (5s cooldown)'],
               ['POST /api/dispatch', 'PIN-protected live Calls & SMS'],
             ].map(([route, desc]) => (
               <div key={route} className="rounded-[12px] bg-[#151515] px-3.5 py-2.5">

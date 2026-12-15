@@ -90,7 +90,7 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
         </div>
 
         <span className="rounded-full bg-[#26b65a]/15 px-3 py-1 font-mono text-[11px] font-medium text-[#4ade80] ring-1 ring-inset ring-[#26b65a]/25">
-          $0 Credits · 2-Min Cooldown
+          $0 Credits · 5s Cooldown
         </span>
       </div>
 
