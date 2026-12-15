@@ -1,122 +1,103 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useCallback, useEffect, useState } from 'react';
+import DispatchPanel from './components/DispatchPanel.jsx';
+import LogsFeed from './components/LogsFeed.jsx';
+import TopBar from './components/TopBar.jsx';
+import {
+  dispatchAgentAction,
+  fetchHealth,
+  fetchLogs,
+  simulateSignedWebhook,
+} from './lib/api.js';
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [health, setHealth] = useState(null);
+  const [healthError, setHealthError] = useState(false);
+
+  const [logs, setLogs] = useState([]);
+  const [logsLoading, setLogsLoading] = useState(true);
+  const [logsError, setLogsError] = useState(null);
+  const [autoRefresh, setAutoRefresh] = useState(true);
+
+  const loadLogs = useCallback(async () => {
+    try {
+      const data = await fetchLogs();
+      setLogs(data.logs || []);
+      setLogsError(null);
+    } catch (err) {
+      setLogsError(err.message);
+    } finally {
+      setLogsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    fetchHealth()
+      .then((data) => {
+        if (!active) return;
+        setHealth(data);
+        setHealthError(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setHealth(null);
+        setHealthError(true);
+      });
+
+    fetchLogs()
+      .then((data) => {
+        if (!active) return;
+        setLogs(data.logs || []);
+        setLogsError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setLogsError(err.message);
+      })
+      .finally(() => {
+        if (active) setLogsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!autoRefresh) return undefined;
+    const id = setInterval(loadLogs, 3000);
+    return () => clearInterval(id);
+  }, [autoRefresh, loadLogs]);
+
+  async function handleSimulate(payload) {
+    const res = await simulateSignedWebhook(payload);
+    await loadLogs();
+    return res;
+  }
+
+  async function handleDispatch(payload) {
+    const res = await dispatchAgentAction(payload);
+    await loadLogs();
+    return res;
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="min-h-screen bg-[#050505] text-[#e8e8e8]">
+      <TopBar health={health} healthError={healthError} />
 
-      <div className="ticks"></div>
+      <main className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-5 py-7 sm:px-8 lg:grid-cols-[380px_1fr] lg:items-start">
+        <DispatchPanel onSimulate={handleSimulate} onDispatch={handleDispatch} />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        <LogsFeed
+          logs={logs}
+          loading={logsLoading}
+          error={logsError}
+          autoRefresh={autoRefresh}
+          onToggleAutoRefresh={() => setAutoRefresh((prev) => !prev)}
+          onRefresh={loadLogs}
+        />
+      </main>
+    </div>
+  );
 }
-
-export default App
