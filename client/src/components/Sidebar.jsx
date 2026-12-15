@@ -31,18 +31,27 @@ export default function Sidebar({
         collapsed ? 'w-[76px]' : 'w-full md:w-64'
       }`}
     >
-      {/* Logo */}
-      <div className={`flex items-center overflow-hidden ${collapsed ? 'justify-center' : 'px-4'}`}>
+      {/* Logo (cross-fades & reveals in sync with 300ms sidebar width transition) */}
+      <div className="flex h-9 w-full items-center overflow-hidden">
         <button
           type="button"
           onClick={() => onSelectTab('logs')}
-          className="flex shrink-0 items-center transition-opacity hover:opacity-80"
+          className="relative flex h-9 w-full items-center transition-opacity hover:opacity-80"
         >
-          {collapsed ? (
-            <img src="/logo.png" alt="AgentPhone" className="h-9 w-9 shrink-0 object-contain" />
-          ) : (
-            <img src="/wordmark.png" alt="AgentPhone" className="h-8 shrink-0 object-contain" />
-          )}
+          <img
+            src="/logo.png"
+            alt="AgentPhone"
+            className={`absolute left-1/2 h-9 w-9 -translate-x-1/2 object-contain transition-all duration-200 ${
+              collapsed ? 'scale-100 opacity-100 delay-100' : 'pointer-events-none scale-90 opacity-0'
+            }`}
+          />
+          <img
+            src="/wordmark.png"
+            alt="AgentPhone"
+            className={`ml-4 h-8 w-auto max-w-none shrink-0 object-contain transition-all duration-200 ${
+              collapsed ? 'pointer-events-none -translate-x-2 opacity-0' : 'translate-x-0 opacity-100 delay-100'
+            }`}
+          />
         </button>
       </div>
 
