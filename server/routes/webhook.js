@@ -202,13 +202,22 @@ async function handleAgentPhoneEvent(payload) {
 
   if (event === 'agent.call_ended') {
     const status = data.status || 'completed';
-    const summary = data.summary || 'Call completed.';
+    const failureDetail =
+      data.failureReason || data.disconnectionReason || data.endReason || data.error || null;
+    const summary =
+      data.summary ||
+      (status === 'failed'
+        ? failureDetail
+          ? `Call failed: ${failureDetail}`
+          : 'Call failed.'
+        : 'Call completed.');
     const transcript = Array.isArray(data.transcript) ? data.transcript : null;
     const recipientNumber = data.direction === 'inbound' ? data.from : data.to || data.from;
     const existing = await findLogByCallId(callId);
 
     const shouldFollowup =
       Boolean(existing?.raw_payload?.autoFollowupSms || payload?.autoFollowupSms) &&
+      status !== 'failed' &&
       data.callSuccessful !== false;
 
     const followupSent = shouldFollowup

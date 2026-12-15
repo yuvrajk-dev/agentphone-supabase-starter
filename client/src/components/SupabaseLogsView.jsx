@@ -10,29 +10,48 @@ const STATUS_BADGE = {
   delivered: 'bg-[#26b65a]/15 text-[#4ade80] ring-[#26b65a]/25',
   read: 'bg-sky-500/15 text-sky-300 ring-sky-500/25',
   in_progress: 'bg-amber-500/15 text-amber-300 ring-amber-500/25',
+  ringing: 'bg-amber-500/15 text-amber-300 ring-amber-500/25',
   queued: 'bg-white/[0.06] text-white/75 ring-white/10',
   released: 'bg-white/[0.06] text-white/60 ring-white/10',
   failed: 'bg-red-500/15 text-red-300 ring-red-500/25',
 };
+
+function getFailureDetails(log) {
+  if (!log || log.status !== 'failed') return null;
+  const data = log.raw_payload?.data || log.raw_payload || {};
+  const reason =
+    data.failureReason || data.error || data.disconnectionReason || data.endReason || null;
+  const code =
+    data.disconnectionReason && data.disconnectionReason !== reason
+      ? data.disconnectionReason
+      : data.code || null;
+  if (!reason && !code) return 'Call or message failed before completion.';
+  return code ? `${reason || code} (${code})` : reason;
+}
 
 function getLifecycleStages(log) {
   if (!log) return null;
 
   if (log.channel === 'voice') {
     const status = log.status || 'queued';
+    if (status === 'failed') {
+      const wasConnected = Boolean(
+        log.raw_payload?._timeline?.some(
+          (item) => item.status === 'in_progress' || item.event === 'agent.call_started'
+        )
+      );
+      return [
+        { label: 'Dialing', state: wasConnected ? 'done' : 'failed' },
+        { label: 'Connected', state: wasConnected ? 'failed' : 'pending' },
+        { label: 'Transcript', state: 'pending' },
+      ];
+    }
+
     const activeIdx = status === 'completed' ? 3 : status === 'in_progress' ? 1 : 0;
-    const failed = status === 'failed';
     const labels = ['Dialing', 'Connected', 'Transcript'];
     return labels.map((label, idx) => ({
       label,
-      state:
-        failed && idx >= activeIdx
-          ? 'failed'
-          : idx < activeIdx
-            ? 'done'
-            : idx === activeIdx
-              ? 'active'
-              : 'pending',
+      state: idx < activeIdx ? 'done' : idx === activeIdx ? 'active' : 'pending',
     }));
   }
 
@@ -127,6 +146,11 @@ export default function SupabaseLogsView({
   const activeLog =
     filteredLogs.find((r) => r.id === selectedId) || filteredLogs[0] || null;
   const lifecycleStages = getLifecycleStages(activeLog);
+  const failureDetails = getFailureDetails(activeLog);
+  const displaySummary =
+    activeLog?.status === 'failed' && activeLog.summary === 'Call completed.'
+      ? null
+      : activeLog?.summary;
   const eventTimeline = Array.isArray(activeLog?.raw_payload?._timeline)
     ? activeLog.raw_payload._timeline
     : [];
@@ -434,7 +458,7 @@ export default function SupabaseLogsView({
               )}
 
               {activeLog.channel === 'voice' &&
-                (activeLog.status === 'queued' || activeLog.status === 'in_progress') &&
+                ['queued', 'ringing', 'in_progress'].includes(activeLog.status) &&
                 activeLog.call_id &&
                 !activeLog.call_id.startsWith('call_sim_') && (
                   <div className="space-y-1.5 rounded-[12px] border border-amber-500/20 bg-amber-500/[0.06] px-3 py-2.5 text-[11px]">
@@ -479,11 +503,20 @@ export default function SupabaseLogsView({
                 </div>
               )}
 
-              {activeLog.summary && (
+              {failureDetails && (
+                <div className="rounded-[12px] border border-red-500/25 bg-red-500/10 px-3 py-2.5 text-xs text-red-200">
+                  <span className="block text-[10px] font-semibold uppercase tracking-wide text-red-300">
+                    Failure Reason
+                  </span>
+                  <span className="mt-0.5 block">{failureDetails}</span>
+                </div>
+              )}
+
+              {displaySummary && (
                 <div>
                   <p className="mb-1 text-[11px] font-medium text-white/55">Summary</p>
                   <p className="rounded-[12px] bg-[#151515] p-3 text-xs leading-relaxed text-white/90">
-                    {activeLog.summary}
+                    {displaySummary}
                   </p>
                 </div>
               )}

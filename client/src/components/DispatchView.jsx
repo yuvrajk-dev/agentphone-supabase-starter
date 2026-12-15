@@ -3,7 +3,7 @@ import InfoTip from './InfoTip.jsx';
 
 export default function DispatchView({ onDispatch, onViewLogs }) {
   const [mode, setMode] = useState('call');
-  const [toNumber, setToNumber] = useState('+14155550199');
+  const [toNumber, setToNumber] = useState('');
   const [objective, setObjective] = useState(
     'Confirm tomorrow 4 PM walkthrough and ask if they have any questions.'
   );

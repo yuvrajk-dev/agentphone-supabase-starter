@@ -76,13 +76,19 @@ router.post('/:id/sync', async (req, res) => {
       }
     }
 
+    const failureDetail =
+      callObj.failureReason || callObj.disconnectionReason || callObj.endReason || callObj.error || null;
     const nextSummary =
       callObj.summary ||
       (nextStatus === 'completed'
         ? 'Call completed (synced via AgentPhone API).'
-        : nextStatus === 'in_progress'
-          ? 'Call connected — conversation in progress...'
-          : existing.summary);
+        : nextStatus === 'failed'
+          ? failureDetail
+            ? `Call failed: ${failureDetail}`
+            : 'Call failed (synced via AgentPhone API).'
+          : nextStatus === 'in_progress'
+            ? 'Call connected — conversation in progress...'
+            : existing.summary);
 
     const nextRawPayload = appendEventTimeline(
       existing,
