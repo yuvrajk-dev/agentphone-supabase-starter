@@ -4,6 +4,9 @@ Full-stack **React + Express 5 + Supabase** starter kit for building voice and m
 
 Receives and verifies AgentPhone HMAC webhooks, persists call/SMS lifecycles in Supabase Postgres (`public.agent_logs` with Row Level Security enabled), launches outbound AI calls and texts via a PIN-protected API, and ships with a `$0` built-in webhook simulator for instant local or live testing.
 
+- **Live Dashboard:** https://agentphone-supabase-starter.vercel.app
+- **API Health Check:** https://agentphone-supabase-starter-api.onrender.com/api/health *(hosted on Render free tier — allow ~30s cold wake if idle)*
+
 ---
 
 ## Features

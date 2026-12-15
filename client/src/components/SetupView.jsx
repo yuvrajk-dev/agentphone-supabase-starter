@@ -90,6 +90,7 @@ export default function SetupView({ health }) {
             {[
               ['GET  /api/health', 'Server + Supabase connection status'],
               ['GET  /api/logs', 'Latest 50 rows from public.agent_logs'],
+              ['POST /api/logs/:id/sync', 'Sync live call status & transcript from AgentPhone'],
               ['POST /api/agentphone-webhook', 'Raw-body HMAC-SHA256 receiver'],
               ['POST /api/simulate-webhook', '$0 signed test event (5s cooldown)'],
               ['POST /api/dispatch', 'PIN-protected live Calls & SMS'],
