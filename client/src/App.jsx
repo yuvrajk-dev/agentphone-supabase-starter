@@ -15,7 +15,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('logs');
   const [collapsed, setCollapsed] = useState(false);
   const [health, setHealth] = useState(null);
-  const [healthError, setHealthError] = useState(false);
+  const [healthChecking, setHealthChecking] = useState(true);
 
   const [logs, setLogs] = useState([]);
   const [logsLoading, setLogsLoading] = useState(false);
@@ -23,14 +23,15 @@ export default function App() {
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
 
-  const loadHealth = useCallback(async () => {
+  const loadHealth = useCallback(async ({ showChecking = false } = {}) => {
+    if (showChecking) setHealthChecking(true);
     try {
       const data = await fetchHealth();
       setHealth(data);
-      setHealthError(false);
     } catch {
       setHealth(null);
-      setHealthError(true);
+    } finally {
+      if (showChecking) setHealthChecking(false);
     }
   }, []);
 
@@ -49,7 +50,10 @@ export default function App() {
   }, []);
 
   const handleManualRefresh = useCallback(async () => {
-    await Promise.all([loadHealth(), loadLogs({ showSpinner: true })]);
+    await Promise.all([
+      loadHealth({ showChecking: true }),
+      loadLogs({ showSpinner: true }),
+    ]);
   }, [loadHealth, loadLogs]);
 
   useEffect(() => {
@@ -59,12 +63,13 @@ export default function App() {
       .then((data) => {
         if (!active) return;
         setHealth(data);
-        setHealthError(false);
       })
       .catch(() => {
         if (!active) return;
         setHealth(null);
-        setHealthError(true);
+      })
+      .finally(() => {
+        if (active) setHealthChecking(false);
       });
 
     fetchLogs()
@@ -86,9 +91,12 @@ export default function App() {
 
   useEffect(() => {
     if (!autoRefresh) return undefined;
-    const id = setInterval(loadLogs, 3000);
+    const id = setInterval(() => {
+      loadHealth();
+      loadLogs();
+    }, 3000);
     return () => clearInterval(id);
-  }, [autoRefresh, loadLogs]);
+  }, [autoRefresh, loadHealth, loadLogs]);
 
   async function handleSimulate(payload) {
     const res = await simulateSignedWebhook(payload);
@@ -110,7 +118,7 @@ export default function App() {
         collapsed={collapsed}
         onToggleCollapse={() => setCollapsed((prev) => !prev)}
         health={health}
-        healthError={healthError}
+        healthChecking={healthChecking}
       />
 
       <main className="flex min-h-0 flex-1 flex-col p-2.5 md:p-3 md:pl-0">

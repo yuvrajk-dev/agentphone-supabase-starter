@@ -21,7 +21,7 @@ export default function Sidebar({
   collapsed,
   onToggleCollapse,
   health,
-  healthError,
+  healthChecking,
 }) {
   const isReady = Boolean(health?.ok && health?.supabaseConnected);
 
@@ -182,16 +182,28 @@ export default function Sidebar({
       {/* Bottom Status Card (fixed height so collapsing never shifts vertically) */}
       <div
         className={`relative flex h-14 items-center overflow-hidden rounded-[14px] border px-3.5 transition-colors duration-200 ${
-          isReady
-            ? 'border-[#26b65a]/25 bg-[#15281c]'
-            : 'border-red-500/25 bg-red-500/10'
+          healthChecking
+            ? 'border-amber-500/25 bg-amber-500/10'
+            : isReady
+              ? 'border-[#26b65a]/25 bg-[#15281c]'
+              : 'border-red-500/25 bg-red-500/10'
         }`}
-        title={isReady ? 'Supabase Connected' : 'Backend Offline'}
+        title={
+          healthChecking
+            ? 'Checking Supabase...'
+            : isReady
+              ? 'Supabase Connected'
+              : 'Backend / Supabase Offline'
+        }
       >
         <div className="flex items-center gap-2.5 overflow-hidden">
           <span
             className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-              isReady ? 'bg-[#26b65a]' : 'bg-red-400'
+              healthChecking
+                ? 'animate-pulse bg-amber-400'
+                : isReady
+                  ? 'bg-[#26b65a]'
+                  : 'bg-red-400'
             }`}
           />
           <div
@@ -199,15 +211,23 @@ export default function Sidebar({
               collapsed ? 'max-w-0 opacity-0' : 'max-w-[160px] opacity-100 delay-75'
             }`}
           >
-            <p className="text-[10.5px] font-medium leading-none text-[#86efac]/75">
+            <p className="text-[10.5px] font-medium leading-none text-white/65">
               Supabase Starter
             </p>
             <p
               className={`mt-1 text-xs font-semibold leading-none ${
-                isReady ? 'text-[#4ade80]' : 'text-red-300'
+                healthChecking
+                  ? 'text-amber-300'
+                  : isReady
+                    ? 'text-[#4ade80]'
+                    : 'text-red-300'
               }`}
             >
-              {isReady ? 'Connected' : healthError ? 'Offline' : 'Connecting...'}
+              {healthChecking
+                ? 'Connecting...'
+                : isReady
+                  ? 'Connected'
+                  : 'Offline'}
             </p>
           </div>
         </div>
