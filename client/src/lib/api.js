@@ -34,10 +34,10 @@ export function dispatchAgentAction({ mode, toNumber, objective, autoFollowupSms
   });
 }
 
-export function simulateSignedWebhook({ eventType, mode, toNumber, objective }) {
+export function simulateSignedWebhook({ events, eventType, mode, toNumber, objective }) {
   return requestJson('/api/simulate-webhook', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ eventType, mode, toNumber, objective }),
+    body: JSON.stringify({ events, eventType, mode, toNumber, objective }),
   });
 }

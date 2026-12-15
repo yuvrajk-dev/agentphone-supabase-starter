@@ -5,8 +5,8 @@ const CHANNEL_EVENTS = {
   call: {
     label: 'Voice Call',
     events: [
-      { id: 'agent.call_ended', label: 'Call ended' },
       { id: 'agent.call_started', label: 'Call started' },
+      { id: 'agent.call_ended', label: 'Call ended' },
     ],
   },
   sms: {
@@ -88,16 +88,37 @@ function buildPreview(eventType, toNumber, objective) {
 
 export default function SimulatorView({ onSimulate, onViewLogs }) {
   const [channel, setChannel] = useState('call');
-  const [eventType, setEventType] = useState('agent.call_ended');
+  const [selectedEvents, setSelectedEvents] = useState(['agent.call_started', 'agent.call_ended']);
   const [toNumber, setToNumber] = useState('+14155550199');
   const [objective, setObjective] = useState('Confirm tomorrow 4 PM product walkthrough');
 
+  const activeEvents = CHANNEL_EVENTS[channel].events;
+  const orderedSelected = activeEvents
+    .map((ev) => ev.id)
+    .filter((id) => selectedEvents.includes(id));
+
   function handleSelectChannel(nextChannel) {
     setChannel(nextChannel);
-    setEventType(CHANNEL_EVENTS[nextChannel].events[0].id);
+    const nextEvents = CHANNEL_EVENTS[nextChannel].events;
+    setSelectedEvents(
+      nextChannel === 'call' ? nextEvents.map((ev) => ev.id) : [nextEvents[0].id]
+    );
   }
 
-  const activeEvents = CHANNEL_EVENTS[channel].events;
+  function handleToggleEvent(eventId) {
+    setSelectedEvents((prev) => {
+      if (prev.includes(eventId)) {
+        return prev.length > 1 ? prev.filter((id) => id !== eventId) : prev;
+      }
+      return [...prev, eventId];
+    });
+  }
+
+  function handleSelectAllInChannel() {
+    const allIds = activeEvents.map((ev) => ev.id);
+    const allSelected = allIds.every((id) => selectedEvents.includes(id));
+    setSelectedEvents(allSelected ? [allIds[allIds.length - 1]] : allIds);
+  }
 
   const [busy, setBusy] = useState(false);
   const [cooldownSec, setCooldownSec] = useState(0);
@@ -112,14 +133,15 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
     return () => clearInterval(timer);
   }, [cooldownSec]);
 
-  const previewPayload = buildPreview(eventType, toNumber, objective);
+  const previewItems = orderedSelected.map((id) => buildPreview(id, toNumber, objective));
+  const previewPayload = previewItems.length === 1 ? previewItems[0] : previewItems;
 
   async function handleRunSimulation(e) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      const res = await onSimulate({ eventType, toNumber, objective });
+      const res = await onSimulate({ events: orderedSelected, toNumber, objective });
       setResult(res);
     } catch (err) {
       if (err.retryAfterSeconds) setCooldownSec(err.retryAfterSeconds);
@@ -188,23 +210,36 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
           </div>
 
           <div>
-            <p className="mb-2 text-xs font-medium text-white/70">
-              2. Select {CHANNEL_EVENTS[channel].label} Event
-            </p>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-white/70">
+                2. Select {CHANNEL_EVENTS[channel].label} Events{' '}
+                <span className="text-white/40">({orderedSelected.length} selected)</span>
+              </p>
+              {activeEvents.length > 1 && (
+                <button
+                  type="button"
+                  onClick={handleSelectAllInChannel}
+                  className="text-[11px] font-medium text-[#4ade80] transition hover:text-[#6ee7a0]"
+                >
+                  {orderedSelected.length === activeEvents.length ? 'Reset to 1' : 'Select all'}
+                </button>
+              )}
+            </div>
             <div className="flex flex-wrap gap-1.5">
               {activeEvents.map((opt) => {
-                const selected = eventType === opt.id;
+                const selected = selectedEvents.includes(opt.id);
                 return (
                   <button
                     key={opt.id}
                     type="button"
-                    onClick={() => setEventType(opt.id)}
+                    aria-pressed={selected}
+                    onClick={() => handleToggleEvent(opt.id)}
                     className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${selected
                       ? 'bg-[#26b65a] text-white'
                       : 'border border-white/[0.08] bg-[#151515] text-white/70 hover:border-white/20 hover:text-white'
                       }`}
                   >
-                    {opt.label}
+                    {selected ? `✓ ${opt.label}` : opt.label}
                   </button>
                 );
               })}
@@ -248,7 +283,9 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
               ? 'Signing & Posting to Webhook...'
               : cooldownSec > 0
                 ? `Cooldown Active — Wait ${cooldownSec}s`
-                : `Fire Signed ${eventType}`}
+                : orderedSelected.length === 1
+                  ? `Fire Signed ${orderedSelected[0]}`
+                  : `Fire ${orderedSelected.length} Signed Events in Sequence`}
           </button>
 
           {error && (
@@ -271,9 +308,19 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
                   Inspect in Supabase Logs →
                 </button>
               </div>
-              <p className="font-mono text-[11px] text-white/70">
-                Signature: {result.signaturePreview} · Event: {result.event}
-              </p>
+              {Array.isArray(result.results) && result.results.length > 1 ? (
+                <div className="space-y-1 font-mono text-[11px] text-white/75">
+                  {result.results.map((item, idx) => (
+                    <div key={`${item.event}-${idx}`}>
+                      {idx + 1}. {item.event} → {item.webhookResponse?.action || 'logged'} ({item.signaturePreview})
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="font-mono text-[11px] text-white/70">
+                  Signature: {result.signaturePreview} · Event: {result.event}
+                </p>
+              )}
             </div>
           )}
         </form>
@@ -284,6 +331,7 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
             <p className="mt-0.5 text-xs text-white/55">
               Headers and body verified via <span className="font-mono">express.raw()</span> +{' '}
               <span className="font-mono">crypto.timingSafeEqual</span>
+              {orderedSelected.length > 1 && ` · ${orderedSelected.length} sequential POSTs`}
             </p>
           </div>
 
@@ -298,7 +346,11 @@ X-Webhook-Signature: sha256=HMAC_SHA256("{timestamp}.{rawBody}")`}
           </div>
 
           <div>
-            <p className="mb-1.5 text-[11px] font-medium text-white/55">Payload Preview</p>
+            <p className="mb-1.5 text-[11px] font-medium text-white/55">
+              {orderedSelected.length > 1
+                ? `Payload Sequence Preview (${orderedSelected.length} events)`
+                : 'Payload Preview'}
+            </p>
             <pre className="max-h-72 overflow-x-hidden overflow-y-auto whitespace-pre-wrap break-words rounded-[12px] bg-[#151515] p-3 font-mono text-[11px] leading-relaxed text-white/65">
               {JSON.stringify(previewPayload, null, 2)}
             </pre>

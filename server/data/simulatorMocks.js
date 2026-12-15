@@ -82,6 +82,24 @@ export const SIMULATOR_SCENARIOS = [
 
 let scenarioCursor = 0;
 
+export const LIFECYCLE_ORDER = [
+  'agent.call_started',
+  'agent.call_ended',
+  'agent.message',
+  'agent.message_delivered',
+  'agent.message_read',
+  'agent.message_failed',
+  'agent.reaction',
+  'agent.contact_shared',
+  'number.released',
+];
+
+function nextScenario() {
+  const scenario = SIMULATOR_SCENARIOS[scenarioCursor];
+  scenarioCursor = (scenarioCursor + 1) % SIMULATOR_SCENARIOS.length;
+  return scenario;
+}
+
 /**
  * Builds an AgentPhone-accurate mock webhook payload for any of the 9 event types.
  */
@@ -92,12 +110,12 @@ export function buildSimulatedPayload({
   objective,
   agentId,
   numberId,
+  scenario: providedScenario,
+  idSuffix: providedIdSuffix,
 } = {}) {
-  const scenario = SIMULATOR_SCENARIOS[scenarioCursor];
-  scenarioCursor = (scenarioCursor + 1) % SIMULATOR_SCENARIOS.length;
-
+  const scenario = providedScenario || nextScenario();
   const resolvedEvent = eventType || (mode === 'sms' ? 'agent.message' : 'agent.call_ended');
-  const idSuffix = crypto.randomBytes(4).toString('hex');
+  const idSuffix = providedIdSuffix || crypto.randomBytes(4).toString('hex');
   const cleanNumber = toNumber && toNumber !== '+14155550199' ? toNumber : scenario.defaultNumber;
   const cleanObjective =
     objective && objective !== 'Confirm tomorrow 4 PM product walkthrough'
@@ -292,4 +310,43 @@ export function buildSimulatedPayload({
         },
       };
   }
+}
+
+/**
+ * Builds an ordered batch of correlated mock webhook payloads sharing one scenario and ID suffix.
+ */
+export function buildSimulatedBatch({
+  events = [],
+  mode = 'call',
+  toNumber,
+  objective,
+  agentId,
+  numberId,
+} = {}) {
+  const uniqueValid = [...new Set(events)]
+    .map((ev) => String(ev).trim())
+    .filter((ev) => LIFECYCLE_ORDER.includes(ev));
+
+  const ordered =
+    uniqueValid.length > 0
+      ? uniqueValid.sort((a, b) => LIFECYCLE_ORDER.indexOf(a) - LIFECYCLE_ORDER.indexOf(b))
+      : [mode === 'sms' ? 'agent.message' : 'agent.call_ended'];
+
+  const scenario = nextScenario();
+  const idSuffix = crypto.randomBytes(4).toString('hex');
+
+  const items = ordered.map((eventType) =>
+    buildSimulatedPayload({
+      eventType,
+      mode,
+      toNumber,
+      objective,
+      agentId,
+      numberId,
+      scenario,
+      idSuffix,
+    })
+  );
+
+  return { scenarioId: scenario.id, items };
 }
