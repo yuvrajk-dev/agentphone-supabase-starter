@@ -179,7 +179,7 @@ export default function App() {
               />
             )}
 
-              {activeTab === 'setup' && <SetupView health={health} />}
+              {activeTab === 'setup' && <SetupView health={health} logs={logs} />}
             </div>
           </div>
         </div>

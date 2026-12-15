@@ -1,7 +1,13 @@
 import InfoTip from './InfoTip.jsx';
 
-export default function SetupView({ health }) {
+export default function SetupView({ health, logs = [] }) {
   const cfg = health?.configured || {};
+  const hasLiveWebhook = logs.some(
+    (row) =>
+      row.hmac_verified &&
+      !row.raw_payload?.simulated &&
+      !String(row.call_id || '').includes('_sim_')
+  );
 
   const steps = [
     {
@@ -23,8 +29,10 @@ export default function SetupView({ health }) {
     },
     {
       title: 'Register production webhook URL in agentphone.ai',
-      desc: 'Once server/ is deployed to Render, paste https://<your-app>/api/agentphone-webhook in AgentPhone.',
-      done: false,
+      desc: hasLiveWebhook
+        ? 'Verified live signed webhook delivery from AgentPhone.'
+        : 'Once server/ is deployed to Render, paste https://<your-app>/api/agentphone-webhook in AgentPhone.',
+      done: hasLiveWebhook,
     },
   ];
 
