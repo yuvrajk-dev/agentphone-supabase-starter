@@ -49,9 +49,9 @@ export default function DispatchView({ onDispatch, onViewLogs }) {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 rounded-[18px] bg-[#262626cc] p-5 backdrop-blur-[2px]"
+          className="space-y-4 rounded-[18px] border border-white/[0.04] bg-[#262626cc] p-5 md:p-6 backdrop-blur-[2px]"
         >
-          <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+          <div className="flex items-center justify-between border-b border-white/[0.06] pb-3.5">
             <h2 className="text-sm font-semibold text-white">Outbound Task</h2>
             <div className="flex gap-1 rounded-[10px] bg-[#151515] p-1">
               {[
@@ -164,8 +164,8 @@ export default function DispatchView({ onDispatch, onViewLogs }) {
           )}
         </form>
 
-        <div className="space-y-4 rounded-[18px] bg-[#262626cc] p-5 backdrop-blur-[2px]">
-          <div className="border-b border-white/[0.06] pb-3">
+        <div className="space-y-4 rounded-[18px] border border-white/[0.04] bg-[#262626cc] p-5 md:p-6 backdrop-blur-[2px]">
+          <div className="border-b border-white/[0.06] pb-3.5">
             <h2 className="text-sm font-semibold text-white">Lifecycle &amp; Security</h2>
             <p className="mt-0.5 text-xs text-white/55">
               How your backend executes this request without exposing API keys

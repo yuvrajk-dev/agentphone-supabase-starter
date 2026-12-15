@@ -109,20 +109,20 @@ export default function SupabaseLogsView({
       </div>
 
       {/* Exact AgentPhone KPI cards (tb) */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         {stats.map((stat) => (
           <div
             key={stat.label}
-            className="relative h-36 overflow-hidden rounded-[18px] bg-[#262626cc] backdrop-blur-[2px] md:h-40"
+            className="relative h-[124px] overflow-hidden rounded-[18px] border border-white/[0.04] bg-[#262626cc] backdrop-blur-[2px] transition-colors duration-150 hover:border-white/[0.08] hover:bg-[#2c2c2ccc] md:h-[136px]"
           >
-            <p className="absolute left-4 top-4 text-[14px] font-medium leading-[1.3] text-white/90 md:left-6 md:top-6 md:text-[16px]">
+            <p className="absolute left-5 top-5 text-[13.5px] font-medium leading-[1.3] text-white/85 md:text-[15px]">
               {stat.label}
             </p>
-            <div className="absolute bottom-4 left-4 flex items-end gap-2 md:bottom-6 md:left-6">
-              <span className="text-[26px] font-bold leading-none tracking-[-0.64px] tabular-nums text-white md:text-[32px]">
+            <div className="absolute bottom-5 left-5 flex items-end gap-2">
+              <span className="text-[26px] font-bold leading-none tracking-[-0.64px] tabular-nums text-white md:text-[30px]">
                 {stat.value}
               </span>
-              <span className="text-[14px] font-medium leading-[1.3] text-white/70">
+              <span className="text-[13px] font-medium leading-[1.3] text-white/55">
                 {stat.unit}
               </span>
             </div>
@@ -137,8 +137,8 @@ export default function SupabaseLogsView({
       )}
 
       {/* Split Workspace: Table + Side Inspector */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 xl:grid-cols-[1fr_380px]">
-        <div className="flex flex-col overflow-hidden rounded-[18px] bg-[#262626cc] backdrop-blur-[2px]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 xl:grid-cols-[1fr_380px]">
+        <div className="flex flex-col overflow-hidden rounded-[18px] border border-white/[0.04] bg-[#262626cc] backdrop-blur-[2px]">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-3.5">
             <div className="flex items-center gap-1 rounded-[10px] bg-[#151515] p-1">
               {[
@@ -205,27 +205,29 @@ export default function SupabaseLogsView({
                       <tr
                         key={row.id}
                         onClick={() => setSelectedId(row.id)}
-                        className={`cursor-pointer transition ${
-                          isSelected ? 'bg-white/[0.06]' : 'hover:bg-white/[0.03]'
+                        className={`cursor-pointer transition-colors duration-150 ${
+                          isSelected
+                            ? 'bg-white/[0.06] shadow-[inset_2px_0_0_#26b65a]'
+                            : 'hover:bg-white/[0.03]'
                         }`}
                       >
-                        <td className="px-5 py-3 font-mono text-[11px] uppercase text-white/80">
+                        <td className="px-5 py-3.5 font-mono text-[11px] uppercase text-white/80">
                           {row.channel || 'voice'}
                         </td>
-                        <td className="px-4 py-3 font-mono text-white">
+                        <td className="px-4 py-3.5 font-mono text-white">
                           {row.to_number || '—'}
                         </td>
-                        <td className="px-4 py-3 font-mono text-[11px] text-white/60">
+                        <td className="px-4 py-3.5 font-mono text-[11px] text-white/60">
                           {row.event_type}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3.5">
                           <span
-                            className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${badgeStyle}`}
+                            className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ${badgeStyle}`}
                           >
                             {row.status}
                           </span>
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3.5">
                           {row.hmac_verified ? (
                             <span className="font-mono text-[11px] text-[#4ade80]">
                               HMAC ✓
@@ -236,7 +238,7 @@ export default function SupabaseLogsView({
                             </span>
                           )}
                         </td>
-                        <td className="px-5 py-3 text-right font-mono text-[11px] text-white/45">
+                        <td className="px-5 py-3.5 text-right font-mono text-[11px] text-white/45">
                           {formatDateTime(row.created_at)}
                         </td>
                       </tr>
@@ -249,8 +251,8 @@ export default function SupabaseLogsView({
         </div>
 
         {/* Side Event Inspector */}
-        <aside className="rounded-[18px] bg-[#262626cc] p-5 backdrop-blur-[2px]">
-          <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+        <aside className="rounded-[18px] border border-white/[0.04] bg-[#262626cc] p-5 md:p-6 backdrop-blur-[2px]">
+          <div className="flex items-center justify-between border-b border-white/[0.06] pb-3.5">
             <h2 className="text-sm font-semibold text-white">Event Inspector</h2>
             {activeLog?.hmac_verified && (
               <span className="rounded-full bg-[#26b65a]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#4ade80] ring-1 ring-inset ring-[#26b65a]/25">

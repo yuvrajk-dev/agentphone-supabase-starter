@@ -97,35 +97,37 @@ export default function App() {
         healthError={healthError}
       />
 
-      <main className="flex min-h-0 flex-1 flex-col p-2 md:p-3 md:pl-0">
-        <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-x-hidden overflow-y-auto rounded-[24px] border border-[rgba(255,255,255,0.03)] bg-[#1a1a1a] p-4 md:p-7">
-          {activeTab === 'logs' && (
-            <SupabaseLogsView
-              logs={logs}
-              loading={logsLoading}
-              error={logsError}
-              autoRefresh={autoRefresh}
-              onToggleAutoRefresh={() => setAutoRefresh((prev) => !prev)}
-              onRefresh={loadLogs}
-              onGoToSimulator={() => setActiveTab('simulator')}
-            />
-          )}
+      <main className="flex min-h-0 flex-1 flex-col p-2.5 md:p-3 md:pl-0">
+        <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-x-hidden overflow-y-auto rounded-[24px] border border-[rgba(255,255,255,0.04)] bg-[#1a1a1a] p-5 md:p-7">
+          <div key={activeTab} className="panel-enter flex min-h-0 w-full flex-1 flex-col">
+            {activeTab === 'logs' && (
+              <SupabaseLogsView
+                logs={logs}
+                loading={logsLoading}
+                error={logsError}
+                autoRefresh={autoRefresh}
+                onToggleAutoRefresh={() => setAutoRefresh((prev) => !prev)}
+                onRefresh={loadLogs}
+                onGoToSimulator={() => setActiveTab('simulator')}
+              />
+            )}
 
-          {activeTab === 'simulator' && (
-            <SimulatorView
-              onSimulate={handleSimulate}
-              onViewLogs={() => setActiveTab('logs')}
-            />
-          )}
+            {activeTab === 'simulator' && (
+              <SimulatorView
+                onSimulate={handleSimulate}
+                onViewLogs={() => setActiveTab('logs')}
+              />
+            )}
 
-          {activeTab === 'dispatch' && (
-            <DispatchView
-              onDispatch={handleDispatch}
-              onViewLogs={() => setActiveTab('logs')}
-            />
-          )}
+            {activeTab === 'dispatch' && (
+              <DispatchView
+                onDispatch={handleDispatch}
+                onViewLogs={() => setActiveTab('logs')}
+              />
+            )}
 
-          {activeTab === 'setup' && <SetupView health={health} />}
+            {activeTab === 'setup' && <SetupView health={health} />}
+          </div>
         </div>
       </main>
     </div>

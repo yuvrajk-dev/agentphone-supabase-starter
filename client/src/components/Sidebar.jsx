@@ -27,11 +27,11 @@ export default function Sidebar({
 
   return (
     <aside
-      className={`relative flex shrink-0 flex-col gap-4 p-4 transition-[width] duration-300 ${
+      className={`relative flex shrink-0 flex-col gap-4 p-4 transition-[width] duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1)] ${
         collapsed ? 'w-[76px]' : 'w-full md:w-64'
       }`}
     >
-      {/* Logo (cross-fades & reveals in sync with 300ms sidebar width transition) */}
+      {/* Logo */}
       <div className="flex h-9 w-full items-center overflow-hidden">
         <button
           type="button"
@@ -42,31 +42,39 @@ export default function Sidebar({
             src="/logo.png"
             alt="AgentPhone"
             className={`absolute left-1/2 h-9 w-9 -translate-x-1/2 object-contain transition-all duration-200 ${
-              collapsed ? 'scale-100 opacity-100 delay-100' : 'pointer-events-none scale-90 opacity-0'
+              collapsed
+                ? 'scale-100 opacity-100 delay-100'
+                : 'pointer-events-none scale-90 opacity-0'
             }`}
           />
           <img
             src="/wordmark.png"
             alt="AgentPhone"
-            className={`ml-4 h-8 w-auto max-w-none shrink-0 object-contain transition-all duration-200 ${
-              collapsed ? 'pointer-events-none -translate-x-2 opacity-0' : 'translate-x-0 opacity-100 delay-100'
+            className={`ml-3 h-7 w-auto max-w-none shrink-0 object-contain transition-all duration-200 ${
+              collapsed
+                ? 'pointer-events-none -translate-x-2 opacity-0'
+                : 'translate-x-0 opacity-100 delay-100'
             }`}
           />
         </button>
       </div>
 
-      {/* Exact AgentPhone edge collapse button */}
+      {/* Edge Collapse Toggle */}
       <button
         type="button"
         onClick={onToggleCollapse}
         aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        className="absolute right-0 top-7 z-50 hidden h-6 w-6 translate-x-1/2 items-center justify-center rounded-full border border-white/[0.08] bg-[#0e0e0e] text-white/40 transition-colors hover:bg-white/[0.1] hover:text-white md:flex"
+        className="absolute right-0 top-7 z-50 hidden h-6 w-6 translate-x-1/2 items-center justify-center rounded-full border border-white/[0.08] bg-[#0e0e0e] text-white/40 shadow-sm transition-colors duration-150 hover:bg-white/[0.12] hover:text-white md:flex"
       >
-        <ChevronLeftIcon className={`transition-transform duration-200 ${collapsed ? 'rotate-180' : ''}`} />
+        <ChevronLeftIcon
+          className={`transition-transform duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1)] ${
+            collapsed ? 'rotate-180' : ''
+          }`}
+        />
       </button>
 
-      {/* Main Nav */}
-      <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto overflow-x-hidden">
+      {/* Main Nav (fixed left padding so icons never jump horizontally) */}
+      <nav className="flex flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto">
         {NAV_ITEMS.map(({ id, label, Icon }) => {
           const isActive = activeTab === id;
           return (
@@ -75,44 +83,59 @@ export default function Sidebar({
               type="button"
               title={collapsed ? label : undefined}
               onClick={() => onSelectTab(id)}
-              className={`group relative flex items-center ${
-                collapsed ? 'justify-center' : 'gap-2.5'
-              } px-4 py-2.5 text-[14px] leading-tight transition-[transform,background-color,color] duration-200 active:scale-[0.98] ${
+              className={`group flex h-10 w-full items-center gap-3 overflow-hidden px-3.5 text-[13.5px] leading-tight transition-all duration-150 active:scale-[0.98] ${
                 isActive
                   ? 'rounded-[12px] bg-[rgba(175,182,177,0.1)] font-semibold text-[#26b65a]'
-                  : 'rounded-full font-medium text-white/70 hover:bg-white/[0.06] hover:text-white'
+                  : 'rounded-[12px] font-medium text-white/65 hover:bg-white/[0.05] hover:text-white'
               }`}
             >
               <Icon className="shrink-0" />
-              {!collapsed && <span className="truncate whitespace-nowrap">{label}</span>}
+              <span
+                className={`truncate whitespace-nowrap transition-all duration-200 ${
+                  collapsed ? 'max-w-0 opacity-0' : 'max-w-[160px] opacity-100 delay-75'
+                }`}
+              >
+                {label}
+              </span>
             </button>
           );
         })}
 
-        <div className={`mt-4 mb-1 ${collapsed ? 'px-2' : 'px-4'}`}>
-          {collapsed ? (
-            <div className="h-px bg-white/[0.07]" />
-          ) : (
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-white/35">
+        <div className="my-2 px-3.5">
+          <div className="relative flex h-4 items-center">
+            <div
+              className={`h-px w-full bg-white/[0.07] transition-opacity duration-200 ${
+                collapsed ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+            <p
+              className={`absolute left-0 text-[10.5px] font-semibold uppercase tracking-wider text-white/35 transition-opacity duration-200 ${
+                collapsed ? 'pointer-events-none opacity-0' : 'opacity-100 delay-75'
+              }`}
+            >
               Resources
             </p>
-          )}
+          </div>
         </div>
 
         <button
           type="button"
           title={collapsed ? 'Integration Guide' : undefined}
           onClick={() => onSelectTab('setup')}
-          className={`group relative flex items-center ${
-            collapsed ? 'justify-center' : 'gap-2.5'
-          } px-4 py-2.5 text-[14px] leading-tight transition-[transform,background-color,color] duration-200 active:scale-[0.98] ${
+          className={`group flex h-10 w-full items-center gap-3 overflow-hidden px-3.5 text-[13.5px] leading-tight transition-all duration-150 active:scale-[0.98] ${
             activeTab === 'setup'
               ? 'rounded-[12px] bg-[rgba(175,182,177,0.1)] font-semibold text-[#26b65a]'
-              : 'rounded-full font-medium text-white/70 hover:bg-white/[0.06] hover:text-white'
+              : 'rounded-[12px] font-medium text-white/65 hover:bg-white/[0.05] hover:text-white'
           }`}
         >
           <BookIcon className="shrink-0" />
-          {!collapsed && <span className="truncate whitespace-nowrap">Integration Guide</span>}
+          <span
+            className={`truncate whitespace-nowrap transition-all duration-200 ${
+              collapsed ? 'max-w-0 opacity-0' : 'max-w-[160px] opacity-100 delay-75'
+            }`}
+          >
+            Integration Guide
+          </span>
         </button>
 
         <a
@@ -120,18 +143,18 @@ export default function Sidebar({
           target="_blank"
           rel="noreferrer"
           title={collapsed ? 'Documentation' : undefined}
-          className={`group flex items-center ${
-            collapsed ? 'justify-center' : 'justify-between'
-          } rounded-full px-4 py-2.5 text-[14px] font-medium leading-tight text-white/70 transition-colors hover:bg-white/[0.06] hover:text-white`}
+          className="group flex h-10 w-full items-center justify-between overflow-hidden rounded-[12px] px-3.5 text-[13.5px] font-medium leading-tight text-white/65 transition-colors duration-150 hover:bg-white/[0.05] hover:text-white"
         >
-          {collapsed ? (
-            <ExternalIcon className="shrink-0" />
-          ) : (
-            <>
-              <span className="truncate whitespace-nowrap">Documentation</span>
-              <ExternalIcon className="shrink-0 text-white/40" />
-            </>
-          )}
+          <span className="flex items-center gap-3 overflow-hidden">
+            <ExternalIcon className="shrink-0 text-white/45 group-hover:text-white/80" />
+            <span
+              className={`truncate whitespace-nowrap transition-all duration-200 ${
+                collapsed ? 'max-w-0 opacity-0' : 'max-w-[140px] opacity-100 delay-75'
+              }`}
+            >
+              Documentation
+            </span>
+          </span>
         </a>
 
         <a
@@ -139,53 +162,55 @@ export default function Sidebar({
           target="_blank"
           rel="noreferrer"
           title={collapsed ? 'GitHub Repo' : undefined}
-          className={`group flex items-center ${
-            collapsed ? 'justify-center' : 'justify-between'
-          } rounded-full px-4 py-2.5 text-[14px] font-medium leading-tight text-white/70 transition-colors hover:bg-white/[0.06] hover:text-white`}
+          className="group flex h-10 w-full items-center justify-between overflow-hidden rounded-[12px] px-3.5 text-[13.5px] font-medium leading-tight text-white/65 transition-colors duration-150 hover:bg-white/[0.05] hover:text-white"
         >
-          {collapsed ? (
-            <span className="font-mono text-[11px] font-semibold">GH</span>
-          ) : (
-            <>
-              <span className="truncate whitespace-nowrap">GitHub Repo</span>
-              <ExternalIcon className="shrink-0 text-white/40" />
-            </>
-          )}
+          <span className="flex items-center gap-3 overflow-hidden">
+            <span className="flex h-[17px] w-[17px] shrink-0 items-center justify-center font-mono text-[10.5px] font-semibold text-white/55 group-hover:text-white">
+              GH
+            </span>
+            <span
+              className={`truncate whitespace-nowrap transition-all duration-200 ${
+                collapsed ? 'max-w-0 opacity-0' : 'max-w-[140px] opacity-100 delay-75'
+              }`}
+            >
+              GitHub Repo
+            </span>
+          </span>
         </a>
       </nav>
 
-      {/* Bottom Status Card (mirrors AgentPhone Credits card) */}
+      {/* Bottom Status Card (fixed height so collapsing never shifts vertically) */}
       <div
-        className={`overflow-hidden whitespace-nowrap rounded-[14px] border transition-colors ${
+        className={`relative flex h-14 items-center overflow-hidden rounded-[14px] border px-3.5 transition-colors duration-200 ${
           isReady
             ? 'border-[#26b65a]/25 bg-[#15281c]'
             : 'border-red-500/25 bg-red-500/10'
-        } ${collapsed ? 'flex justify-center p-2.5' : 'px-3.5 py-3'}`}
+        }`}
         title={isReady ? 'Supabase Connected' : 'Backend Offline'}
       >
-        {collapsed ? (
+        <div className="flex items-center gap-2.5 overflow-hidden">
           <span
-            className={`h-2.5 w-2.5 shrink-0 rounded-full ${isReady ? 'bg-[#26b65a]' : 'bg-red-400'}`}
+            className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+              isReady ? 'bg-[#26b65a]' : 'bg-red-400'
+            }`}
           />
-        ) : (
-          <div className="min-w-0">
-            <p className="truncate text-[11px] font-medium text-[#86efac]/80">Supabase Starter</p>
-            <div className="mt-1 flex items-center gap-2">
-              <span
-                className={`h-2 w-2 shrink-0 rounded-full ${isReady ? 'bg-[#26b65a]' : 'bg-red-400'}`}
-              />
-              <span
-                className={`truncate text-sm font-bold ${isReady ? 'text-[#4ade80]' : 'text-red-300'}`}
-              >
-                {isReady
-                  ? 'Connected'
-                  : healthError
-                    ? 'Offline'
-                    : 'Connecting...'}
-              </span>
-            </div>
+          <div
+            className={`min-w-0 whitespace-nowrap transition-all duration-200 ${
+              collapsed ? 'max-w-0 opacity-0' : 'max-w-[160px] opacity-100 delay-75'
+            }`}
+          >
+            <p className="text-[10.5px] font-medium leading-none text-[#86efac]/75">
+              Supabase Starter
+            </p>
+            <p
+              className={`mt-1 text-xs font-semibold leading-none ${
+                isReady ? 'text-[#4ade80]' : 'text-red-300'
+              }`}
+            >
+              {isReady ? 'Connected' : healthError ? 'Offline' : 'Connecting...'}
+            </p>
           </div>
-        )}
+        </div>
       </div>
     </aside>
   );

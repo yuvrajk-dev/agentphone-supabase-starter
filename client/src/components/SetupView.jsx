@@ -38,7 +38,7 @@ export default function SetupView({ health }) {
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-[18px] bg-[#262626cc] p-5 backdrop-blur-[2px]">
+        <div className="rounded-[18px] border border-white/[0.04] bg-[#262626cc] p-5 md:p-6 backdrop-blur-[2px]">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-white">Get started</h2>
             <span className="font-mono text-xs text-white/55">
@@ -79,7 +79,7 @@ export default function SetupView({ health }) {
           </div>
         </div>
 
-        <div className="space-y-4 rounded-[18px] bg-[#262626cc] p-5 backdrop-blur-[2px]">
+        <div className="space-y-4 rounded-[18px] border border-white/[0.04] bg-[#262626cc] p-5 md:p-6 backdrop-blur-[2px]">
           <h2 className="text-sm font-semibold text-white">API Routes Summary</h2>
           <div className="space-y-2 font-mono text-xs">
             {[
