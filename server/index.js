@@ -77,25 +77,39 @@ function verifyAgentPhoneSignature(rawBody, signatureHeader, timestampHeader, se
 }
 
 /**
+ * Calls AgentPhone REST API with bearer auth and parses JSON safely.
+ */
+async function callAgentPhoneApi(path, payload) {
+  const apiKey = process.env.AGENTPHONE_API_KEY;
+  if (!apiKey) {
+    return { ok: false, status: 500, data: { message: 'AGENTPHONE_API_KEY is missing in server/.env' } };
+  }
+
+  const res = await fetch(`${AGENTPHONE_API_BASE}${path}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, data };
+}
+
+/**
  * Sends a follow-up SMS via AgentPhone when an outbound call opts into auto-SMS.
  */
 async function sendFollowupSms(toNumber, text) {
-  const apiKey = process.env.AGENTPHONE_API_KEY;
   const numberId = process.env.AGENTPHONE_NUMBER_ID;
-  if (!apiKey || !numberId || !toNumber) return false;
+  if (!numberId || !toNumber) return false;
 
   try {
-    const res = await fetch(`${AGENTPHONE_API_BASE}/v1/messages`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        number_id: numberId,
-        to_number: toNumber,
-        body: text,
-      }),
+    const res = await callAgentPhoneApi('/v1/messages', {
+      number_id: numberId,
+      to_number: toNumber,
+      body: text,
     });
     return res.ok;
   } catch {
@@ -310,6 +324,234 @@ app.get('/api/logs', async (_req, res) => {
   } catch (err) {
     console.error('GET /api/logs error:', err);
     return res.status(500).json({ error: err.message || 'Failed to fetch logs' });
+  }
+});
+
+app.post('/api/dispatch', async (req, res) => {
+  try {
+    const demoPin = process.env.DEMO_PIN;
+    const providedPin = req.headers['x-demo-pin'] || req.body?.pin;
+    if (demoPin && String(providedPin || '') !== String(demoPin)) {
+      return res.status(401).json({
+        error:
+          'Invalid Demo PIN. Use "Simulate Signed Webhook" to test for free, or enter the Demo PIN.',
+      });
+    }
+
+    const { mode = 'call', toNumber, objective, autoFollowupSms = false } = req.body || {};
+    if (mode !== 'call' && mode !== 'sms') {
+      return res.status(400).json({ error: 'Mode must be "call" or "sms".' });
+    }
+
+    const cleanNumber = String(toNumber || '').trim();
+    if (!/^\+[1-9]\d{7,14}$/.test(cleanNumber)) {
+      return res.status(400).json({
+        error: 'Enter a valid E.164 phone number (e.g. +14155550123).',
+      });
+    }
+
+    const cleanObjective = String(objective || '').trim();
+    if (!cleanObjective) {
+      return res.status(400).json({ error: 'Enter a call objective or message body.' });
+    }
+
+    if (mode === 'sms') {
+      const numberId = process.env.AGENTPHONE_NUMBER_ID;
+      if (!numberId) {
+        return res.status(500).json({ error: 'AGENTPHONE_NUMBER_ID is missing in server/.env' });
+      }
+
+      const apiRes = await callAgentPhoneApi('/v1/messages', {
+        number_id: numberId,
+        to_number: cleanNumber,
+        body: cleanObjective,
+      });
+
+      if (!apiRes.ok) {
+        return res.status(apiRes.status).json({
+          error:
+            apiRes.data?.error?.message ||
+            apiRes.data?.message ||
+            'AgentPhone SMS request failed',
+          details: apiRes.data,
+        });
+      }
+
+      const { data: row, error } = await supabase
+        .from('agent_logs')
+        .insert({
+          call_id: apiRes.data.id || apiRes.data.messageId || null,
+          channel: 'sms',
+          direction: 'outbound',
+          to_number: cleanNumber,
+          objective: cleanObjective,
+          event_type: 'dispatch.sms',
+          status: apiRes.data.status || 'sent',
+          hmac_verified: false,
+          summary: `Outbound SMS sent: ${cleanObjective.slice(0, 120)}`,
+          transcript: [{ role: 'agent', content: cleanObjective }],
+          raw_payload: apiRes.data,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      return res.status(201).json({ log: row, agentphone: apiRes.data });
+    }
+
+    const agentId = process.env.AGENTPHONE_AGENT_ID;
+    if (!agentId) {
+      return res.status(500).json({ error: 'AGENTPHONE_AGENT_ID is missing in server/.env' });
+    }
+
+    const callBody = {
+      agentId,
+      toNumber: cleanNumber,
+      systemPrompt: `You are a concise, polite AI voice assistant. Objective for this call: ${cleanObjective}`,
+    };
+    if (process.env.AGENTPHONE_NUMBER_ID) {
+      callBody.fromNumberId = process.env.AGENTPHONE_NUMBER_ID;
+    }
+
+    const apiRes = await callAgentPhoneApi('/v1/calls', callBody);
+    if (!apiRes.ok) {
+      return res.status(apiRes.status).json({
+        error:
+          apiRes.data?.error?.message ||
+          apiRes.data?.message ||
+          'AgentPhone Call request failed',
+        details: apiRes.data,
+      });
+    }
+
+    const callId = apiRes.data.callId || apiRes.data.id || apiRes.data.data?.callId || null;
+
+    const { data: row, error } = await supabase
+      .from('agent_logs')
+      .insert({
+        call_id: callId,
+        channel: 'voice',
+        direction: 'outbound',
+        to_number: cleanNumber,
+        objective: cleanObjective,
+        event_type: 'dispatch.call',
+        status: apiRes.data.status || 'queued',
+        hmac_verified: false,
+        summary: 'Call queued via AgentPhone — awaiting webhook callback.',
+        raw_payload: { ...apiRes.data, autoFollowupSms: Boolean(autoFollowupSms) },
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    return res.status(201).json({ log: row, agentphone: apiRes.data });
+  } catch (err) {
+    console.error('POST /api/dispatch error:', err);
+    return res.status(500).json({ error: err.message || 'Dispatch failed' });
+  }
+});
+
+app.post('/api/simulate-webhook', async (req, res) => {
+  try {
+    const secret = process.env.AGENTPHONE_WEBHOOK_SECRET;
+    if (!secret) {
+      return res.status(500).json({ error: 'AGENTPHONE_WEBHOOK_SECRET is missing in server/.env' });
+    }
+
+    const {
+      toNumber = '+14155550199',
+      objective = 'Confirm tomorrow 4 PM product walkthrough',
+      mode = 'call',
+    } = req.body || {};
+
+    const cleanNumber = String(toNumber).trim() || '+14155550199';
+    const cleanObjective = String(objective).trim() || 'Confirm tomorrow 4 PM product walkthrough';
+    const nowUnix = Math.floor(Date.now() / 1000);
+    const idSuffix = crypto.randomBytes(4).toString('hex');
+
+    const samplePayload =
+      mode === 'sms'
+        ? {
+            event: 'agent.message',
+            channel: 'sms',
+            timestamp: new Date().toISOString(),
+            agentId: process.env.AGENTPHONE_AGENT_ID || 'agt_demo_starter',
+            data: {
+              messageId: `msg_sim_${idSuffix}`,
+              numberId: process.env.AGENTPHONE_NUMBER_ID || 'num_demo_starter',
+              direction: 'inbound',
+              from: cleanNumber,
+              to: '+19493925136',
+              body: `Yes, 4 PM tomorrow works great! (${cleanObjective})`,
+            },
+          }
+        : {
+            event: 'agent.call_ended',
+            channel: 'voice',
+            timestamp: new Date().toISOString(),
+            agentId: process.env.AGENTPHONE_AGENT_ID || 'agt_demo_starter',
+            objective: cleanObjective,
+            data: {
+              callId: `call_sim_${idSuffix}`,
+              numberId: process.env.AGENTPHONE_NUMBER_ID || 'num_demo_starter',
+              direction: 'outbound',
+              from: '+19493925136',
+              to: cleanNumber,
+              startedAt: new Date(Date.now() - 48 * 1000).toISOString(),
+              endedAt: new Date().toISOString(),
+              durationSeconds: 48,
+              status: 'completed',
+              callSuccessful: true,
+              summary: `Confirmed lead callback for "${cleanObjective}". Prospect agreed to 4 PM slot.`,
+              transcript: [
+                {
+                  role: 'agent',
+                  content: `Hi! Calling quickly to ${cleanObjective.toLowerCase()}. Does tomorrow at 4 PM still work?`,
+                },
+                {
+                  role: 'user',
+                  content: 'Yes, 4 PM works for me. Please send a quick confirmation.',
+                },
+                {
+                  role: 'agent',
+                  content: 'Awesome, locked in for 4 PM tomorrow. Have a great day!',
+                },
+              ],
+            },
+          };
+
+    const rawBody = JSON.stringify(samplePayload);
+    const timestamp = String(nowUnix);
+    const signature = crypto
+      .createHmac('sha256', secret)
+      .update(`${timestamp}.${rawBody}`)
+      .digest('hex');
+
+    const webhookRes = await fetch(`http://127.0.0.1:${PORT}/api/agentphone-webhook`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Webhook-Timestamp': timestamp,
+        'X-Webhook-Signature-v2': signature,
+        'X-Webhook-Event': samplePayload.event,
+      },
+      body: rawBody,
+    });
+
+    const webhookData = await webhookRes.json();
+    if (!webhookRes.ok) {
+      return res.status(webhookRes.status).json(webhookData);
+    }
+
+    return res.status(200).json({
+      simulated: true,
+      event: samplePayload.event,
+      signaturePreview: `${signature.slice(0, 12)}...`,
+      webhookResponse: webhookData,
+    });
+  } catch (err) {
+    console.error('POST /api/simulate-webhook error:', err);
+    return res.status(500).json({ error: err.message || 'Simulation failed' });
   }
 });
 
