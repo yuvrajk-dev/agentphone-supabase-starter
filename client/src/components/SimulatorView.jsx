@@ -150,7 +150,7 @@ export default function SimulatorView({ onSimulate, onViewLogs }) {
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-white/70">
-              Simulated Scenario / Objective
+              {mode === 'call' ? 'Simulated Call Agenda' : 'Simulated Outbound Text'}
             </label>
             <textarea
               rows={2}

@@ -8,6 +8,7 @@ export const SIMULATOR_SCENARIOS = [
     id: 'saas-demo',
     defaultNumber: '+14155550199',
     objective: 'Confirm tomorrow 4 PM product walkthrough',
+    outboundSms: 'Hi! Just confirming our product walkthrough tomorrow at 4:00 PM PT. Does that still work for you?',
     durationSeconds: 48,
     callSuccessful: true,
     status: 'completed',
@@ -23,6 +24,7 @@ export const SIMULATOR_SCENARIOS = [
     id: 'dental-reschedule',
     defaultNumber: '+13125550142',
     objective: 'Confirm Friday 10:30 AM dental cleaning slot',
+    outboundSms: 'Hello from BrightSmile Dental! Confirming your cleaning this Friday at 10:30 AM. Let us know if you need to reschedule.',
     durationSeconds: 64,
     callSuccessful: true,
     status: 'completed',
@@ -38,6 +40,7 @@ export const SIMULATOR_SCENARIOS = [
     id: 'order-status',
     defaultNumber: '+12125550188',
     objective: 'Notify customer about Order #4421 Thursday delivery',
+    outboundSms: 'Hi! Quick update on Order #4421—it shipped today and arrives Thursday afternoon. Will someone be there to sign?',
     durationSeconds: 41,
     callSuccessful: true,
     status: 'completed',
@@ -53,6 +56,7 @@ export const SIMULATOR_SCENARIOS = [
     id: 'logistics-dock',
     defaultNumber: '+16505550133',
     objective: 'Confirm carrier arrival window for Dock 3',
+    outboundSms: 'Hi dispatch, checking on Freight #882—is Dock 3 still confirmed for arrival tomorrow morning?',
     durationSeconds: 57,
     callSuccessful: true,
     status: 'completed',
@@ -68,6 +72,7 @@ export const SIMULATOR_SCENARIOS = [
     id: 'voicemail-followup',
     defaultNumber: '+12065550175',
     objective: 'Follow up on inbound enterprise pricing inquiry',
+    outboundSms: 'Hi Jordan, just following up on your enterprise pricing inquiry—happy to share the link here if you prefer text.',
     durationSeconds: 19,
     callSuccessful: false,
     status: 'completed',
@@ -323,6 +328,12 @@ export function buildTimedSimulationSequence({
   const baseArgs = { mode, toNumber, objective, agentId, numberId, scenario, idSuffix };
 
   if (mode === 'sms') {
+    const isDefaultObjective =
+      !objective ||
+      objective === 'Confirm tomorrow 4 PM product walkthrough' ||
+      objective === 'Hi! Just confirming our product walkthrough tomorrow at 4:00 PM.';
+    const outboundMessage = isDefaultObjective ? scenario.outboundSms : objective;
+
     const delivered = buildSimulatedPayload({ ...baseArgs, eventType: 'agent.message_delivered' });
     const read = buildSimulatedPayload({
       ...baseArgs,
@@ -333,7 +344,7 @@ export function buildTimedSimulationSequence({
     reply.payload.data.messageId = `msg_sim_${idSuffix}_reply`;
     reply.payload.recentHistory = [
       {
-        content: cleanObjective,
+        content: outboundMessage,
         direction: 'outbound',
         channel: 'sms',
         at: delivered.payload.timestamp,
@@ -347,12 +358,12 @@ export function buildTimedSimulationSequence({
         channel: 'sms',
         direction: 'outbound',
         to_number: cleanNumber,
-        objective: cleanObjective,
+        objective: outboundMessage,
         event_type: 'dispatch.sms',
         status: 'sent',
         hmac_verified: false,
-        summary: `Outbound SMS sent: ${cleanObjective.slice(0, 120)}`,
-        transcript: [{ role: 'agent', content: cleanObjective }],
+        summary: `Outbound SMS sent: ${outboundMessage.slice(0, 120)}`,
+        transcript: [{ role: 'agent', content: outboundMessage }],
         raw_payload: {
           simulated: true,
           id: `msg_sim_${idSuffix}`,
