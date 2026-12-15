@@ -24,6 +24,7 @@ export default function SupabaseLogsView({
   logs,
   loading,
   error,
+  lastSyncedAt,
   autoRefresh,
   onToggleAutoRefresh,
   onRefresh,
@@ -82,6 +83,11 @@ export default function SupabaseLogsView({
           <p className="mt-1 text-[13px] text-white/55">
             Live call &amp; message telemetry persisted in{' '}
             <span className="font-mono text-white/80">public.agent_logs</span>
+            {lastSyncedAt && (
+              <span className="ml-2 text-xs text-white/40">
+                · Synced {lastSyncedAt.toLocaleTimeString()}
+              </span>
+            )}
           </p>
         </div>
 

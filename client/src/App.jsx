@@ -18,21 +18,39 @@ export default function App() {
   const [healthError, setHealthError] = useState(false);
 
   const [logs, setLogs] = useState([]);
-  const [logsLoading, setLogsLoading] = useState(true);
+  const [logsLoading, setLogsLoading] = useState(false);
   const [logsError, setLogsError] = useState(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
 
-  const loadLogs = useCallback(async () => {
+  const loadHealth = useCallback(async () => {
+    try {
+      const data = await fetchHealth();
+      setHealth(data);
+      setHealthError(false);
+    } catch {
+      setHealth(null);
+      setHealthError(true);
+    }
+  }, []);
+
+  const loadLogs = useCallback(async ({ showSpinner = false } = {}) => {
+    if (showSpinner) setLogsLoading(true);
     try {
       const data = await fetchLogs();
       setLogs(data.logs || []);
       setLogsError(null);
+      setLastSyncedAt(new Date());
     } catch (err) {
       setLogsError(err.message);
     } finally {
-      setLogsLoading(false);
+      if (showSpinner) setLogsLoading(false);
     }
   }, []);
+
+  const handleManualRefresh = useCallback(async () => {
+    await Promise.all([loadHealth(), loadLogs({ showSpinner: true })]);
+  }, [loadHealth, loadLogs]);
 
   useEffect(() => {
     let active = true;
@@ -54,13 +72,11 @@ export default function App() {
         if (!active) return;
         setLogs(data.logs || []);
         setLogsError(null);
+        setLastSyncedAt(new Date());
       })
       .catch((err) => {
         if (!active) return;
         setLogsError(err.message);
-      })
-      .finally(() => {
-        if (active) setLogsLoading(false);
       });
 
     return () => {
@@ -105,9 +121,10 @@ export default function App() {
                 logs={logs}
                 loading={logsLoading}
                 error={logsError}
+                lastSyncedAt={lastSyncedAt}
                 autoRefresh={autoRefresh}
                 onToggleAutoRefresh={() => setAutoRefresh((prev) => !prev)}
-                onRefresh={loadLogs}
+                onRefresh={handleManualRefresh}
                 onGoToSimulator={() => setActiveTab('simulator')}
                 onGoToDispatch={() => setActiveTab('dispatch')}
               />
