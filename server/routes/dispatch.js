@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import express from 'express';
 import { callAgentPhoneApi } from '../lib/agentphone.js';
 import { createFailureLockout } from '../lib/rateLimit.js';
-import { supabase } from '../lib/supabase.js';
+import { formatSupabaseError, supabase } from '../lib/supabase.js';
 
 const router = express.Router();
 const pinLockout = createFailureLockout({
@@ -150,7 +150,7 @@ router.post('/', async (req, res) => {
     return res.status(201).json({ log: row, agentphone: apiRes.data });
   } catch (err) {
     console.error('POST /api/dispatch error:', err);
-    return res.status(500).json({ error: err.message || 'Dispatch failed' });
+    return res.status(500).json({ error: formatSupabaseError(err) });
   }
 });
 

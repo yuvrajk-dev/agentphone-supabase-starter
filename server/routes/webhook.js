@@ -1,7 +1,7 @@
 import express from 'express';
 import { sendFollowupSms } from '../lib/agentphone.js';
 import { verifyAgentPhoneSignature } from '../lib/hmac.js';
-import { supabase } from '../lib/supabase.js';
+import { formatSupabaseError, supabase } from '../lib/supabase.js';
 
 const router = express.Router();
 
@@ -154,7 +154,7 @@ router.post('/', express.raw({ type: 'application/json' }), async (req, res) => 
     return res.status(200).json({ received: true, hmacVerified: true, ...result });
   } catch (err) {
     console.error('Webhook processing error:', err);
-    return res.status(500).json({ error: err.message || 'Webhook processing failed' });
+    return res.status(500).json({ error: formatSupabaseError(err) });
   }
 });
 

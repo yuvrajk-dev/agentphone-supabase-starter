@@ -1,5 +1,5 @@
 import express from 'express';
-import { SUPABASE_KEY, supabase } from '../lib/supabase.js';
+import { SUPABASE_KEY, formatSupabaseError, supabase } from '../lib/supabase.js';
 
 const router = express.Router();
 
@@ -13,7 +13,7 @@ router.get('/', async (_req, res) => {
       return res.status(500).json({
         ok: false,
         supabaseConnected: false,
-        error: error.message,
+        error: formatSupabaseError(error),
       });
     }
 
@@ -32,7 +32,7 @@ router.get('/', async (_req, res) => {
     return res.status(500).json({
       ok: false,
       supabaseConnected: false,
-      error: err.message || 'Health check failed',
+      error: formatSupabaseError(err),
     });
   }
 });

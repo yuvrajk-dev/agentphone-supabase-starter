@@ -1,5 +1,5 @@
 import express from 'express';
-import { supabase } from '../lib/supabase.js';
+import { formatSupabaseError, supabase } from '../lib/supabase.js';
 
 const router = express.Router();
 
@@ -15,7 +15,7 @@ router.get('/', async (_req, res) => {
     return res.json({ logs: data || [] });
   } catch (err) {
     console.error('GET /api/logs error:', err);
-    return res.status(500).json({ error: err.message || 'Failed to fetch logs' });
+    return res.status(500).json({ error: formatSupabaseError(err) });
   }
 });
 
