@@ -1,10 +1,28 @@
+import crypto from 'crypto';
+
+function hashKey(key) {
+  return crypto.createHash('sha256').update(String(key)).digest('hex').slice(0, 16);
+}
+
+function scheduleCleanup(map, intervalMs) {
+  const timer = setInterval(() => {
+    const now = Date.now();
+    for (const [k, record] of map.entries()) {
+      if (now >= record.resetAt) map.delete(k);
+    }
+  }, intervalMs);
+  timer.unref();
+}
+
 /**
- * Lightweight in-memory rate limiter / cooldown tracker keyed by client IP.
+ * Lightweight in-memory rate limiter keyed by hashed IP, auto-pruning expired entries.
  */
 export function createFixedWindowLimiter({ maxRequests, windowMs, message }) {
   const hits = new Map();
+  scheduleCleanup(hits, windowMs);
 
-  return function checkLimit(key) {
+  return function checkLimit(rawKey) {
+    const key = hashKey(rawKey);
     const now = Date.now();
     const record = hits.get(key);
 
@@ -28,13 +46,15 @@ export function createFixedWindowLimiter({ maxRequests, windowMs, message }) {
 }
 
 /**
- * Tracks failed auth attempts per IP and blocks temporarily after maxFailures.
+ * Tracks failed auth attempts by hashed IP and blocks temporarily after maxFailures.
  */
 export function createFailureLockout({ maxFailures, windowMs }) {
   const failures = new Map();
+  scheduleCleanup(failures, windowMs);
 
   return {
-    isBlocked(key) {
+    isBlocked(rawKey) {
+      const key = hashKey(rawKey);
       const now = Date.now();
       const record = failures.get(key);
       if (!record) return { blocked: false, retryAfterSeconds: 0 };
@@ -52,7 +72,8 @@ export function createFailureLockout({ maxFailures, windowMs }) {
       return { blocked: false, retryAfterSeconds: 0 };
     },
 
-    recordFailure(key) {
+    recordFailure(rawKey) {
+      const key = hashKey(rawKey);
       const now = Date.now();
       const record = failures.get(key);
       if (!record || now >= record.resetAt) {
@@ -62,8 +83,8 @@ export function createFailureLockout({ maxFailures, windowMs }) {
       record.count += 1;
     },
 
-    clear(key) {
-      failures.delete(key);
+    clear(rawKey) {
+      failures.delete(hashKey(rawKey));
     },
   };
 }
